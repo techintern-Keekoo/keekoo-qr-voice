@@ -99,7 +99,7 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 <main id="list"></main>
 <button class="cartbar" id="cartbar"><span class="cbl"><span class="badge" id="cbN"></span><span><b id="cbT"></b><small id="cbS"></small></span></span><span class="cbgo">View order →</span></button>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
-<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"><div id="gErr" class="note err"></div><button class="btn" id="gGo">Continue to menu</button></div></div>
+<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"><input id="gOtp" type="tel" placeholder="6-digit OTP" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="display:none"><div id="gErr" class="note err"></div><button class="btn" id="gGo">Continue to menu</button><button class="btn ghost" id="gRe" style="display:none">Resend OTP</button></div></div>
 <script>
 // Same Apps Script web app as before (menu, login, orders -> KDS, voice notes).
 const API='https://script.google.com/macros/s/AKfycbzEEPwyQK2GU2_QaPstoUzwXfIPn-L5BtRnsKV1UwmwZO7nUdjjYZ53y3GTFschaJYNhA/exec';
@@ -120,7 +120,7 @@ const QS=new URLSearchParams(location.search);
 const ROOM=String(QS.get('room')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,8);
 const KEY=String(QS.get('k')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,16); // optional secret room code
 const TXN=String(QS.get('txn')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,44); // back from PayU
-let PAY=false; // does this room pay before ordering? (server decides: payMode)
+let PAY=false,DISC=false; // does this room pay before ordering? (server decides: payMode)
 const PLACE=/^T\d+$/i.test(ROOM)?'Table '+ROOM.toUpperCase():'Room '+ROOM; // restaurant tables use ?room=T1 (same server flow as rooms)
 function showRoom(){$('#roomTag').textContent=ROOM?PLACE:'Please scan the QR code in your room';if(PLACE[0]==='T'){$('#title').innerHTML='Dine-In <em>Menu</em>';$('#eta').textContent='Served at your table'}}showRoom();
 function hrs(s){if(!s)return '';return s.split('-').map(t=>{let[H,M]=t.split(':').map(Number);const ap=H>=12?'PM':'AM';H=H%12||12;return H+(M?':'+String(M).padStart(2,'0'):'')+' '+ap}).join(' – ')}
@@ -195,7 +195,7 @@ const items=Object.values(cart).map(x=>({name:x.name,qty:x.qty}));const notes=$(
 b.disabled=true;b.textContent=PAY?'Calculating bill…':'Placing order…';
 let voice='';if(upload&&(V.state==='up'||V.state==='ok'))voice=await upload;
 if(PAY){ // prices + GST come from the server (menu sheet). The page never sends prices.
-api({api:'quote',room:ROOM,k:KEY,items:items}).then(q=>payScreen(q,items,notes,voice))
+api({api:'quote',room:ROOM,k:KEY,items:items,token:gTok()}).then(q=>payScreen(q,items,notes,voice))
 .catch(err=>{b.disabled=false;b.textContent='Try again';b.insertAdjacentHTML('afterend','<div class="note err">'+esc(err.message)+'</div>')});return}
 api({api:'order',room:ROOM,items:items,notes:notes,voice:voice}).then(j=>{const id=j.orderNo;
 for(const k in cart)delete cart[k];V={state:'idle',token:'',url:'',sec:0,err:''};upload=null;render();
@@ -208,6 +208,7 @@ function payScreen(q,items,notes,voice){const half=q.gstRate/2;
 let h=steps(2)+'<h3>Your bill · '+esc(PLACE)+'</h3><div class="receipt">';
 q.lines.forEach(l=>{h+='<div class="row"><div class="l">'+esc(l.name)+' × '+l.qty+'</div><div style="font-weight:600">'+rs2(l.amount)+'</div></div>'});
 h+='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+
+(q.disc>0?'<div class="row" style="color:#1f7a4d"><span>Discount '+q.discPct+'%'+(q.discLabel?' · '+esc(q.discLabel):'')+'</span><b>−'+rs2(q.disc)+'</b></div>':'')+
 '<div class="row"><span>CGST '+half+'%</span><span>'+rs2(q.cgst)+'</span></div>'+
 '<div class="row"><span>SGST '+half+'%</span><span>'+rs2(q.sgst)+'</span></div>'+
 '<div class="tot"><span>To pay</span><span>'+rs2(q.total)+'</span></div></div>'+
@@ -215,7 +216,7 @@ h+='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+
 '<div class="note">Your order goes to the kitchen only after payment.</div>';
 $('#box').innerHTML=h;$('#back').onclick=openCart;
 $('#payBtn').onclick=()=>{const b=$('#payBtn');const g=getGuest()||{};b.disabled=true;b.textContent='Opening payment…';
-api({api:'payStart',room:ROOM,k:KEY,items:items,notes:notes,voice:voice,name:g.name||'',phone:g.phone||''},0).then(j=>{
+api({api:'payStart',room:ROOM,k:KEY,items:items,notes:notes,voice:voice,name:g.name||'',phone:g.phone||'',token:gTok()},0).then(j=>{
 if(!/^https:\/\/(secure|test)\.payu\.in\/_payment$/.test(j.action))throw new Error('Payment setup error. Please call reception.');
 try{localStorage.setItem('qrCart',JSON.stringify({room:ROOM,txn:j.txnid,items:Object.values(cart).map(x=>({name:x.name,qty:x.qty}))}))}catch(e){} // refill the cart if payment fails
 // Browsers only allow leaving the page on a real tap: show a form button (no auto-submit).
@@ -306,17 +307,33 @@ show('wait','Still confirming','Your payment is still being confirmed. Please ca
 // ---- Guest login (name + phone), once per phone for 24h ----
 const GKEY='qrGuest';
 function getGuest(){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');if(g&&Date.now()-g.ts<864e5)return g}catch(e){}return null}
-$('#gGo').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');const err=$('#gErr'),b=$('#gGo');err.textContent='';
+function gTok(){const g=getGuest();return g&&g.room===ROOM&&g.token||''}
+function gSave(n,p,t){try{localStorage.setItem(GKEY,JSON.stringify({name:n,phone:p,ts:Date.now(),room:ROOM,token:t||''}))}catch(e){}$('#login').style.display='none'}
+let gSent=false;
+function gSend(n,p){const err=$('#gErr'),b=$('#gGo');b.disabled=true;b.textContent='Please wait…';
+return api({api:'otpSend',name:n,phone:p,room:ROOM,k:KEY}).then(j=>{
+if(j.off) // discount switched off on the server: old login, no OTP
+return api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,''));
+gSent=true;$('#gOtp').style.display='block';$('#gRe').style.display='block';$('#gOtp').focus();
+b.disabled=false;b.textContent='Verify OTP';err.className='note';err.textContent='OTP sent to '+p+'.'})
+.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Continue to menu';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.'})}
+$('#gGo').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');const err=$('#gErr'),b=$('#gGo');err.className='note err';err.textContent='';
 if(n.length<2){err.textContent='Please enter your name.';return}
 if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
-b.disabled=true;b.textContent='Please wait…';
-api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>{try{localStorage.setItem(GKEY,JSON.stringify({name:n,phone:p,ts:Date.now()}))}catch(e){}$('#login').style.display='none'})
-.catch(e=>{b.disabled=false;b.textContent='Continue to menu';err.textContent=e.message||'Could not save. Please try again.'});};
+if(!gSent)return gSend(n,p);
+const c=$('#gOtp').value.replace(/\D/g,'');if(c.length!==6){err.textContent='Please enter the 6-digit OTP.';return}
+b.disabled=true;b.textContent='Checking…';
+api({api:'otpVerify',name:n,phone:p,code:c,room:ROOM,k:KEY}).then(j=>{gSave(n,p,j.token);
+if(j.pct>0)toastMsg('You get '+j.pct+'% off food'+(j.label?' · '+j.label:''))})
+.catch(e=>{b.disabled=false;b.textContent='Verify OTP';err.textContent=e.message||'Could not verify. Please try again.'});};
+$('#gRe').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');if(n.length>=2&&/^[6-9]\d{9}$/.test(p))gSend(n,p)};
+$('#gPhone').oninput=()=>{if(gSent){gSent=false;$('#gOtp').style.display='none';$('#gRe').style.display='none';$('#gGo').textContent='Continue to menu'}};
+function toastMsg(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1f7a4d;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-weight:600';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
 if(!getGuest())$('#login').style.display='flex';
 
 $('#list').innerHTML='<div class="empty">Loading menu…</div>';
 function loadMenu(rows){const by={};const order=[];(rows||[]).forEach(r=>{if(!r.name||!(r.price>0))return;const c=r.category||'Other';if(!by[c]){by[c]=[];order.push(c)}by[c].push([r.name,r.price,r.open!==false,r.hours||''])});
 MENU=order.map(c=>({cat:c,items:by[c]}));buildAll();drawTabs();render();}
-const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay}).catch(()=>{}):Promise.resolve();
+const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;if(DISC&&getGuest()&&!gTok()){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
 api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
 </script></body></html>
