@@ -99,7 +99,7 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 <main id="list"></main>
 <button class="cartbar" id="cartbar"><span class="cbl"><span class="badge" id="cbN"></span><span><b id="cbT"></b><small id="cbS"></small></span></span><span class="cbgo">View order →</span></button>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
-<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"><input id="gOtp" type="tel" placeholder="6-digit OTP" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="display:none"><div id="gErr" class="note err"></div><button class="btn" id="gGo">Continue to menu</button><button class="btn ghost" id="gRe" style="display:none">Resend OTP</button></div></div>
+<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"><input id="gOtp" type="tel" placeholder="6-digit OTP" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="display:none"><div id="gErr" class="note err"></div><button class="btn" id="gGo">Continue to menu</button><button class="btn ghost" id="gRe" style="display:none">Resend OTP</button><button class="btn ghost" id="gSkip" style="display:none">Can't get the code? Order without it</button></div></div>
 <script>
 // Same Apps Script web app as before (menu, login, orders -> KDS, voice notes).
 const API='https://script.google.com/macros/s/AKfycbzEEPwyQK2GU2_QaPstoUzwXfIPn-L5BtRnsKV1UwmwZO7nUdjjYZ53y3GTFschaJYNhA/exec';
@@ -308,15 +308,15 @@ show('wait','Still confirming','Your payment is still being confirmed. Please ca
 const GKEY='qrGuest';
 function getGuest(){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');if(g&&Date.now()-g.ts<864e5)return g}catch(e){}return null}
 function gTok(){const g=getGuest();return g&&g.room===ROOM&&g.token||''}
-function gSave(n,p,t){try{localStorage.setItem(GKEY,JSON.stringify({name:n,phone:p,ts:Date.now(),room:ROOM,token:t||''}))}catch(e){}$('#login').style.display='none'}
+function gSave(n,p,t,skip){try{localStorage.setItem(GKEY,JSON.stringify({name:n,phone:p,ts:Date.now(),room:ROOM,token:t||'',skip:skip?1:0}))}catch(e){}$('#login').style.display='none'}
 let gSent=false;
 function gSend(n,p){const err=$('#gErr'),b=$('#gGo');b.disabled=true;b.textContent='Please wait…';
 return api({api:'otpSend',name:n,phone:p,room:ROOM,k:KEY}).then(j=>{
 if(j.off) // discount switched off on the server: old login, no OTP
 return api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,''));
-gSent=true;$('#gOtp').style.display='block';$('#gRe').style.display='block';$('#gOtp').focus();
+gSent=true;$('#gOtp').style.display='block';$('#gRe').style.display='block';$('#gSkip').style.display='block';$('#gOtp').focus();
 b.disabled=false;b.textContent='Verify OTP';err.className='note';err.textContent='OTP sent to '+p+'.'})
-.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Continue to menu';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.'})}
+.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Continue to menu';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.';if(DISC)$('#gSkip').style.display='block'})}
 $('#gGo').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');const err=$('#gErr'),b=$('#gGo');err.className='note err';err.textContent='';
 if(n.length<2){err.textContent='Please enter your name.';return}
 if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
@@ -327,13 +327,18 @@ api({api:'otpVerify',name:n,phone:p,code:c,room:ROOM,k:KEY}).then(j=>{gSave(n,p,
 if(j.pct>0)toastMsg('You get '+j.pct+'% off food'+(j.label?' · '+j.label:''))})
 .catch(e=>{b.disabled=false;b.textContent='Verify OTP';err.textContent=e.message||'Could not verify. Please try again.'});};
 $('#gRe').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');if(n.length>=2&&/^[6-9]\d{9}$/.test(p))gSend(n,p)};
-$('#gPhone').oninput=()=>{if(gSent){gSent=false;$('#gOtp').style.display='none';$('#gRe').style.display='none';$('#gGo').textContent='Continue to menu'}};
+$('#gPhone').oninput=()=>{if(gSent){gSent=false;$('#gOtp').style.display='none';$('#gRe').style.display='none';$('#gSkip').style.display='none';$('#gGo').textContent='Continue to menu'}};
+// No OTP (no SIM / no WhatsApp): order without the booking check. Server gives table 10% (QR_TABLE_FLAT), room 0%.
+$('#gSkip').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,''),err=$('#gErr');err.className='note err';err.textContent='';
+if(n.length<2){err.textContent='Please enter your name.';return}
+if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
+api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,'',1)).catch(e=>{err.textContent=e.message||'Could not continue. Please try again.'})};
 function toastMsg(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1f7a4d;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-weight:600';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
 if(!getGuest())$('#login').style.display='flex';
 
 $('#list').innerHTML='<div class="empty">Loading menu…</div>';
 function loadMenu(rows){const by={};const order=[];(rows||[]).forEach(r=>{if(!r.name||!(r.price>0))return;const c=r.category||'Other';if(!by[c]){by[c]=[];order.push(c)}by[c].push([r.name,r.price,r.open!==false,r.hours||''])});
 MENU=order.map(c=>({cat:c,items:by[c]}));buildAll();drawTabs();render();}
-const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;if(DISC&&getGuest()&&!gTok()){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
+const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
 api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
 </script></body></html>
