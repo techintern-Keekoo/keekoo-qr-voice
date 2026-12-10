@@ -92,6 +92,19 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 .ck .stm{animation:ckSt 4s ease-out infinite;opacity:0}.ck .spk{animation:ckSp 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .ck .orb{animation:ckSpin 6s linear infinite;transform-origin:120px 120px;transform-box:view-box}
 @media (prefers-reduced-motion:reduce){.ck *{animation:none!important}}
+.kc{position:fixed;inset:0;z-index:40;display:none;overflow:hidden;font-family:inherit}
+.kc svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.kc .brandk{position:absolute;left:0;right:0;text-align:center;font-size:11px;letter-spacing:3px}
+.kc .card{position:absolute;left:18px;right:18px;bottom:24px;max-width:420px;margin:0 auto;border-radius:18px;padding:20px 16px;text-align:center}
+.kc h3{font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:23px;margin:6px 0}
+.kc p{font-size:14px;line-height:1.5;margin:0}
+.kc .lbl{margin:16px 0 4px;font-size:12px;letter-spacing:2px}
+.kc .cd{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}
+@keyframes ktw{0%,100%{opacity:.25}50%{opacity:1}}@keyframes kst{0%{transform:translateY(0);opacity:0}30%{opacity:.7}100%{transform:translateY(-18px);opacity:0}}
+@keyframes ksun{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.kc .st{animation:ktw 3s ease-in-out infinite}.kc .sm{animation:kst 2.4s ease-out infinite}.kc .sun{animation:ksun 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.kc .st,.kc .sm,.kc .sun{animation:none}}
+.kwarn{position:sticky;top:0;z-index:15;background:#fff4d6;color:#7a5200;font-size:13px;text-align:center;padding:8px 12px;display:none}
 </style></head><body>
 <header><div class="brand">ZEN MANALI · BY KEEKOO STAYS</div><h1 id="title">In-Room <em>Dining</em></h1><div class="chips"><span class="chip" id="roomTag"></span><span class="chip" id="eta">Delivered in ~30 min</span></div>
 <svg class="mtn" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 L0 30 L48 12 L86 28 L132 4 L178 26 L214 14 L262 32 L306 8 L350 26 L400 16 L400 46Z" fill="rgba(255,255,255,.06)"/><path d="M0 46 L0 38 L60 24 L110 36 L170 20 L230 36 L290 22 L346 36 L400 28 L400 46Z" fill="rgba(200,161,90,.10)"/></svg></header>
@@ -339,6 +352,22 @@ if(!getGuest())$('#login').style.display='flex';
 $('#list').innerHTML='<div class="empty">Loading menu…</div>';
 function loadMenu(rows){const by={};const order=[];(rows||[]).forEach(r=>{if(!r.name||!(r.price>0))return;const c=r.category||'Other';if(!by[c]){by[c]=[];order.push(c)}by[c].push([r.name,r.price,r.open!==false,r.hours||''])});
 MENU=order.map(c=>({cat:c,items:by[c]}));buildAll();drawTabs();render();}
-const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
+
+// ---- Kitchen hours (8 AM - 11 PM IST): closed screen, server time from payMode ----
+const KC_MTN='<path d="M0 330 L70 240 L120 300 L175 215 L240 300 L300 255 L300 520 L0 520Z" fill="A"/><path d="M175 215 L162 232 L172 230 L180 238 L188 228 Z" fill="B"/><path d="M0 380 L60 330 L110 365 L160 320 L220 370 L300 335 L300 520 L0 520Z" fill="C"/><g fill="D"><path d="M30 380 l10-28 l10 28z"/><path d="M50 385 l8-22 l8 22z"/><path d="M250 378 l10-30 l10 30z"/><path d="M232 384 l8-20 l8 20z"/></g>';
+const KC_CUP=c=>'<svg width="46" height="40" viewBox="0 0 46 40" aria-hidden="true">'+[17,23,29].map((x,i)=>'<path class="sm" style="animation-delay:'+(i*.8)+'s" d="M'+x+' 8 q-3 -4 0 -8" stroke="'+c+'" fill="none" stroke-width="1.5" stroke-linecap="round"/>').join('')+'<path d="M8 14 h30 v8 a15 15 0 0 1 -30 0z" fill="'+c+'"/><path d="M38 17 h3 a4 4 0 0 1 0 8 h-3" stroke="'+c+'" fill="none" stroke-width="2"/></svg>';
+function kcHtml(morning){
+if(morning)return '<svg class="bg" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="300" height="520" fill="#f4c99a"/><g class="sun"><circle cx="150" cy="250" r="46" fill="#f6a94d"/><circle cx="150" cy="250" r="62" fill="#f6a94d" opacity=".25"/></g>'+KC_MTN.replace('A','#b8755a').replace('B','#fff4e6').replace('C','#8c5443').replace('D','#5e3a30')+'</svg>'+
+'<div class="brandk" style="top:40px;color:#6b3d22">ZEN MANALI · BY KEEKOO</div><div class="card" style="background:rgba(255,248,238,.93);color:#4a2a18">'+KC_CUP('#c9843f')+'<h3>Good morning, Manali!</h3><p style="color:#7a4a2a">The mist is lifting off the peaks, the kettle is singing, and our kitchen is waking up just for you.</p><div class="lbl" style="color:#9a5a32">BREAKFAST IN</div><div class="cd" id="kcCd" style="color:#b5561f"></div><p style="margin-top:6px;color:#7a4a2a">Menu opens at <b>8:00 AM</b></p></div>';
+const st=[[30,40],[80,90],[140,30],[250,150],[190,130],[60,160],[110,200],[270,40]].map((p,i)=>'<circle class="st" style="animation-delay:'+(i*.4)+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="1.2"/>').join('');
+return '<svg class="bg" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="300" height="520" fill="#0f1a2b"/><g fill="#f3e3b5">'+st+'</g><circle cx="225" cy="85" r="26" fill="#f3e3b5"/><circle cx="236" cy="77" r="24" fill="#0f1a2b"/>'+KC_MTN.replace('A','#1b2a42').replace('B','#e9eef5').replace('C','#14223a').replace('D','#0b1424')+'</svg>'+
+'<div class="brandk" style="top:40px;color:#f3e3b5;opacity:.8">ZEN MANALI · BY KEEKOO</div><div class="card" style="background:rgba(255,255,255,.07);border:0.5px solid rgba(243,227,181,.25);color:#f5efe0">'+KC_CUP('#c9a861')+'<h3>Goodnight from the mountains</h3><p style="opacity:.85">The fire is low, the pots are resting, and our chefs are already dreaming of tomorrow\'s breakfast.</p><div class="lbl" style="opacity:.7">FRESH FOOD IN</div><div class="cd" id="kcCd" style="color:#f3e3b5"></div><p style="margin-top:6px;opacity:.85">Menu opens at <b style="color:#f3e3b5">8:00 AM</b></p></div>';}
+let kcEnd=0;
+function kitchenUI(k){if(!k)return;
+if(!k.open){const el=document.createElement('div');el.className='kc';el.setAttribute('role','alert');el.innerHTML=kcHtml(k.now>=300&&k.now<480);document.body.appendChild(el);el.style.display='block';
+$('#login').style.display='none';kcEnd=Date.now()+k.toOpen*60000;
+const tick=()=>{const left=Math.max(0,Math.ceil((kcEnd-Date.now())/60000));$('#kcCd').textContent=Math.floor(left/60)+'h '+String(left%60).padStart(2,'0')+'m';if(left<=0)location.reload()};tick();setInterval(tick,20000);return}
+if(k.toClose<=30){const w=document.createElement('div');w.className='kwarn';w.textContent='Kitchen closes in '+k.toClose+' min. Order soon.';document.body.prepend(w);w.style.display='block'}}
+const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;kitchenUI(j.kitchen);if(j.kitchen&&!j.kitchen.open)return;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
 api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
 </script></body></html>
