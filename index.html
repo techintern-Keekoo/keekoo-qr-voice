@@ -48,7 +48,8 @@ textarea{width:100%;margin-top:12px;padding:12px;border:1px solid var(--line);bo
 .btn{width:100%;min-height:52px;margin-top:12px;background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;border:0;border-radius:16px;padding:12px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.6}
 .note{font-size:13px;color:var(--mute);margin-top:8px;text-align:center}.empty{color:var(--mute);text-align:center;padding:30px}
-.login{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}.lbox{background:var(--card);width:100%;max-width:420px;border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(14,26,43,.12)}.lbox h2{margin:6px 0 4px;font-size:26px;letter-spacing:0}.lbox h2::after{display:none}.lbox input{width:100%;height:48px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.login{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:16px}.lbox{background:var(--card);width:100%;max-width:420px;border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(14,26,43,.12)}.lbox h2{margin:6px 0 4px;font-size:26px;letter-spacing:0}.lbox h2::after{display:none}
+.lbox .otp-digits{display:flex;gap:6px;margin:6px 0 12px}.lbox .otp-digits input{flex:1;min-width:0;padding:0;text-align:center;font-size:20px;font-weight:700}.lbox .login-link{display:block;margin:4px auto 0;padding:8px 5px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}.lbox input{width:100%;height:48px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
 .nwrap{position:relative}.nwrap textarea{padding-right:54px}
 .micb{position:absolute;right:6px;bottom:6px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#555;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .micb.rec{background:var(--red);color:#fff;transform:scale(1.1)}.micb.ok{color:var(--green)}
@@ -112,7 +113,10 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 <main id="list"></main>
 <button class="cartbar" id="cartbar"><span class="cbl"><span class="badge" id="cbN"></span><span><b id="cbT"></b><small id="cbS"></small></span></span><span class="cbgo">View order →</span></button>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
-<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"><input id="gOtp" type="tel" placeholder="6-digit OTP" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="display:none"><div id="gErr" class="note err"></div><button class="btn" id="gGo">Continue to menu</button><button class="btn ghost" id="gRe" style="display:none">Resend OTP</button><button class="btn ghost" id="gSkip" style="display:none">Can't get the code? Order without it</button></div></div>
+<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div>
+<div id="gDetails"><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" aria-label="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" aria-label="Mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"></div>
+<div id="gVerify" hidden><h2>Verify with OTP</h2><div class="note" id="gDestination"></div><div class="otp-digits" id="gDigits" role="group" aria-label="Six-digit OTP"></div></div>
+<div id="gErr" class="note err" role="status"></div><button class="btn" id="gGo" type="button">Login</button><button class="login-link" id="gSkip" type="button" style="display:none">Can't get OTP</button><button class="login-link" id="gRe" type="button" style="display:none">Resend OTP</button><button class="login-link" id="gBack" type="button" style="display:none">Change number</button></div></div>
 <script>
 // Same Apps Script web app as before (menu, login, orders -> KDS, voice notes).
 const API='https://script.google.com/macros/s/AKfycbzEEPwyQK2GU2_QaPstoUzwXfIPn-L5BtRnsKV1UwmwZO7nUdjjYZ53y3GTFschaJYNhA/exec';
@@ -323,24 +327,55 @@ function getGuest(){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');i
 function gTok(){const g=getGuest();return g&&g.room===ROOM&&g.token||''}
 function gSave(n,p,t,skip){try{localStorage.setItem(GKEY,JSON.stringify({name:n,phone:p,ts:Date.now(),room:ROOM,token:t||'',skip:skip?1:0}))}catch(e){}$('#login').style.display='none'}
 let gSent=false;
+const gDigits=Array.from({length:6},(_,i)=>{
+ const input=document.createElement('input');
+ input.type='text';input.inputMode='numeric';input.maxLength=i===0?6:1;
+ if(i===0)input.autocomplete='one-time-code';
+ input.setAttribute('aria-label','OTP digit '+(i+1));
+ input.addEventListener('input',()=>gFill(i,input.value));
+ input.addEventListener('paste',e=>{
+  const digits=e.clipboardData.getData('text').replace(/\D/g,'');
+  if(!digits)return;
+  e.preventDefault();gFill(digits.length===6?0:i,digits);
+ });
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Backspace'&&!input.value&&i>0)gDigits[i-1].focus();
+  if(e.key==='Enter')$('#gGo').click();
+ });
+ $('#gDigits').appendChild(input);return input;
+});
+function gFill(start,value){
+ const digits=value.replace(/\D/g,'').slice(0,6-start);
+ if(!digits){gDigits[start].value='';return}
+ for(let i=0;i<digits.length;i++)gDigits[start+i].value=digits[i];
+ gDigits[Math.min(start+digits.length,5)].focus();
+}
+function gStep(verifying){
+ gSent=verifying;
+ $('#gDetails').hidden=verifying;$('#gVerify').hidden=!verifying;
+ for(const id of ['gRe','gSkip','gBack'])$('#'+id).style.display=verifying?'block':'none';
+ $('#gGo').textContent=verifying?'Verify OTP':'Login';
+ for(const input of gDigits)input.value='';
+}
+$('#gBack').onclick=()=>{if($('#gGo').disabled)return;gStep(false);$('#gErr').textContent='';$('#gPhone').focus()};
 function gSend(n,p){const err=$('#gErr'),b=$('#gGo');b.disabled=true;b.textContent='Please wait…';
 return api({api:'otpSend',name:n,phone:p,room:ROOM,k:KEY}).then(j=>{
 if(j.off) // discount switched off on the server: old login, no OTP
 return api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,''));
-gSent=true;$('#gOtp').style.display='block';$('#gRe').style.display='block';$('#gSkip').style.display='block';$('#gOtp').focus();
-b.disabled=false;b.textContent='Verify OTP';err.className='note';err.textContent='OTP sent to '+p+'.'})
-.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Continue to menu';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.';if(DISC)$('#gSkip').style.display='block'})}
+$('#gDestination').textContent='Enter the six-digit OTP sent to the mobile number ending in '+p.slice(-4)+'.';
+ gStep(true);b.disabled=false;err.textContent='';gDigits[0].focus()})
+.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Login';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.';if(DISC)$('#gSkip').style.display='block'})}
 $('#gGo').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');const err=$('#gErr'),b=$('#gGo');err.className='note err';err.textContent='';
 if(n.length<2){err.textContent='Please enter your name.';return}
 if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
 if(!gSent)return gSend(n,p);
-const c=$('#gOtp').value.replace(/\D/g,'');if(c.length!==6){err.textContent='Please enter the 6-digit OTP.';return}
+const c=gDigits.map(input=>input.value).join('');if(c.length!==6){err.textContent='Please enter the 6-digit OTP.';return}
 b.disabled=true;b.textContent='Checking…';
 api({api:'otpVerify',name:n,phone:p,code:c,room:ROOM,k:KEY}).then(j=>{gSave(n,p,j.token);
 if(j.pct>0)toastMsg('You get '+j.pct+'% off food'+(j.label?' · '+j.label:''))})
 .catch(e=>{b.disabled=false;b.textContent='Verify OTP';err.textContent=e.message||'Could not verify. Please try again.'});};
-$('#gRe').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');if(n.length>=2&&/^[6-9]\d{9}$/.test(p))gSend(n,p)};
-$('#gPhone').oninput=()=>{if(gSent){gSent=false;$('#gOtp').style.display='none';$('#gRe').style.display='none';$('#gSkip').style.display='none';$('#gGo').textContent='Continue to menu'}};
+$('#gRe').onclick=()=>{if($('#gGo').disabled)return;const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');if(n.length>=2&&/^[6-9]\d{9}$/.test(p))gSend(n,p)};
+$('#gPhone').oninput=()=>{if(gSent)gStep(false)};
 // No OTP (no SIM / no WhatsApp): order without the booking check. Server gives table 10% (QR_TABLE_FLAT), room 0%.
 $('#gSkip').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,''),err=$('#gErr');err.className='note err';err.textContent='';
 if(n.length<2){err.textContent='Please enter your name.';return}
