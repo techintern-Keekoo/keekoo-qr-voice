@@ -133,7 +133,7 @@ const SV=d=>'<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke=
 const ICON={ok:SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),bad:SV('<path d="M7 7l10 10M17 7L7 17"/>'),wait:SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),spin:'<svg class="spin" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/></svg>'};
 const ic=k=>'<div class="ic '+(k==='spin'?'wait':k)+'">'+ICON[k]+'</div>';
 const LOCK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const steps=n=>PAY?'<div class="steps">'+['Order','Bill','Pay'].map((s,i)=>'<span'+(i<n?' class="on"':'')+'>'+s+'</span>').join('')+'</div>':'';
+const steps=n=>PAY?'<div class="steps">'+['Order','Bill'].map((s,i)=>'<span'+(i<n?' class="on"':'')+'>'+s+'</span>').join('')+'</div>':'';
 const QS=new URLSearchParams(location.search);
 const ROOM=String(QS.get('room')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,8);
 const KEY=String(QS.get('k')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,16); // optional secret room code
@@ -205,7 +205,7 @@ const keep=$('#notes')?$('#notes').value:'';
 h+='<div class="row"><span>Total items</span><b>'+c+'</b></div><div class="tot"><span>'+(PAY?'Food total':'Grand Total')+'</span><span>'+rs(t)+'</span></div>'+
 '<div class="nwrap"><textarea id="notes" rows="2" maxlength="200" placeholder="Cooking notes (less spicy, no onion…)"></textarea>'+
 (CAN_REC?'<button class="micb" id="vRec" aria-label="Tap to start or stop a voice note">'+MIC_SVG+'</button>':'')+'</div><div class="vline" id="vline"></div>'+
-(PAY?'<button class="btn" id="place">Pay · see bill with GST</button><button class="btn ghost" id="more">Add more items</button><div class="note">GST is shown on the next screen. Your order goes to the kitchen only after payment.</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button><button class="btn ghost" id="more">Add more items</button><div class="note">Taxes, if any, are added on the final bill</div>');
+(PAY?'<button class="btn" id="place">Next · see bill</button><button class="btn ghost" id="more">Add more items</button><div class="note">Discount and GST are shown on the next screen.</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button><button class="btn ghost" id="more">Add more items</button><div class="note">Taxes, if any, are added on the final bill</div>');
 $('#box').innerHTML=h;$('#notes').value=keep;$('#sheet').style.display='flex';$('#place').onclick=place;$('#more').onclick=closeCart;bindMic();}
 async function place(){if(!kitchenAllowsOrder())return;const b=$('#place');if(!ROOM){b.insertAdjacentHTML('afterend','<div class="note err">Please scan the QR code in your room.</div>');return}
 if(V.state==='rec'){b.disabled=true;b.textContent='Saving voice note…';await new Promise(ok=>{afterStop=ok;setTimeout(()=>{if(afterStop===ok){afterStop=null;ok()}},8000);recStop()});b.disabled=false}
@@ -239,12 +239,12 @@ api({api:'payStart',room:ROOM,k:KEY,items:items,notes:notes,voice:voice,name:g.n
 if(!kitchenAllowsOrder())return;
 if(!/^https:\/\/(secure|test)\.payu\.in\/_payment$/.test(j.action))throw new Error('Payment setup error. Please call reception.');
 try{localStorage.setItem('qrCart',JSON.stringify({room:ROOM,txn:j.txnid,items:Object.values(cart).map(x=>({name:x.name,qty:x.qty}))}))}catch(e){} // refill the cart if payment fails
-// Browsers only allow leaving the page on a real tap: show a form button (no auto-submit).
+// Go to PayU now; the button stays as a fallback if a browser blocks the auto-submit.
 const f=document.createElement('form');f.method='POST';f.action=j.action;f.target='_top';
 f.addEventListener('submit',e=>{if(!kitchenAllowsOrder())e.preventDefault()});
 for(const n in j.fields){const i=document.createElement('input');i.type='hidden';i.name=n;i.value=j.fields[n];f.appendChild(i)}
 const s=document.createElement('button');s.type='submit';s.className='btn';s.innerHTML=LOCK+'Continue to secure payment · '+rs2(j.total);f.appendChild(s);
-b.replaceWith(f);const st=$('#box .steps');if(st)st.outerHTML=steps(3);s.focus()})
+b.replaceWith(f);s.focus();f.submit()})
 .catch(err=>{b.disabled=false;b.textContent='Try again';b.insertAdjacentHTML('afterend','<div class="note err">'+esc(err.message)+'</div>')})};}
 // Back from PayU (?txn=...): ask the server (it checks with PayU) until the order is confirmed or failed.
 // ---- Cooking screen after order is confirmed (25-30 min countdown) ----
