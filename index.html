@@ -107,17 +107,112 @@ body:has(.sheet:not([data-checkout])[style*="flex"]) .kc{z-index:9}
 .kc .st{animation:ktw 3s ease-in-out infinite}.kc .sm{animation:kst 2.4s ease-out infinite}.kc .sun{animation:ksun 4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.kc .st,.kc .sm,.kc .sun{animation:none}}
 .kwarn{position:sticky;top:0;z-index:15;background:#fff4d6;color:#7a5200;font-size:13px;text-align:center;padding:8px 12px;display:none}
-</style></head><body>
+
+/* ===================== V2: Guest login + Guest services (gx-*) ===================== */
+#login.login{display:none;align-items:flex-start;justify-content:center;padding:0;overflow:auto;z-index:26;background:radial-gradient(120% 60% at 50% 0%,#fff 0%,var(--bg) 70%)}
+.gx-wrap{width:100%;max-width:440px;margin:0 auto;padding:44px 22px 32px}
+.gx-top{display:flex;align-items:center;justify-content:space-between}
+.gx-brand{font-size:11px;font-weight:700;letter-spacing:.24em;color:var(--gold-ink)}
+.gx-room{font-size:12px;font-weight:600;color:var(--navy);padding:6px 12px;border:1px solid var(--gold-l);border-radius:999px;background:#FBF7EF}
+.gx-hero{position:relative}
+.gx-mtn{position:absolute;right:-4px;top:-26px;width:180px;height:86px;opacity:.85;pointer-events:none}
+.gx-mtn path{fill:none;stroke:var(--navy);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:gxDraw 2.2s .2s cubic-bezier(.6,0,.2,1) forwards}
+.gx-mtn path+path{stroke:var(--navy2);animation-delay:.5s}
+@keyframes gxDraw{to{stroke-dashoffset:0}}
+.gx-when{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin-top:26px}
+.gx-when i{font-style:normal;color:var(--gold-ink)}
+.gx-h1{font-family:var(--serif);font-weight:500;font-size:44px;line-height:1;letter-spacing:-.01em;margin:6px 0 10px;color:var(--navy)}
+.gx-sub{font-family:var(--serif);font-style:italic;font-size:16px;color:var(--mute);margin:0}
+.gx-rule{width:44px;height:2px;background:var(--gold);border-radius:2px;margin:22px 0 22px}
+.gx-inside{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.gx-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--navy);box-shadow:0 1px 2px rgba(14,26,43,.04)}
+.gx-chip svg{width:14px;height:14px;color:var(--gold-ink)}
+.gx-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px 20px;box-shadow:0 1px 2px rgba(14,26,43,.04),0 10px 26px rgba(14,26,43,.06);animation:gxRise .45s cubic-bezier(.2,.7,.2,1) both}
+.gx-fld{position:relative;margin-bottom:14px}
+.gx-fld label{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--navy);margin:0 0 7px 2px}
+.gx-fld input{width:100%;height:54px;margin:0;padding:0 16px 0 46px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;transition:border-color .2s,box-shadow .2s,background .2s}
+.gx-fld input:focus{outline:none;border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(200,161,90,.16)}
+.gx-fld svg{position:absolute;left:15px;bottom:17px;width:20px;height:20px;color:var(--gold-ink);pointer-events:none}
+.gx-fld .gx-cc{position:absolute;left:46px;bottom:17px;font-size:16px;color:var(--mute);pointer-events:none}
+.gx-fld input#gPhone{padding-left:86px}
+.gx-fld.ok input{border-color:#22a06b}
+#gDestination{font-size:14px;color:var(--mute);margin:0 0 12px;text-align:left}
+#gDigits{display:flex;gap:8px;margin:6px 0 8px}
+#gDigits input{flex:1;min-width:0;height:56px;margin:0;padding:0;text-align:center;font:inherit;font-size:22px;font-weight:700;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--navy);transition:border-color .2s,box-shadow .2s,transform .15s}
+#gDigits input:focus{outline:none;border-color:var(--gold);background:#fff;box-shadow:0 0 0 4px rgba(200,161,90,.16);transform:translateY(-2px)}
+#gDigits.gx-bad input{border-color:var(--red);background:#FDECEC;color:var(--red)}
+#gDigits.gx-shake{animation:gxShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes gxShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+#gErr{min-height:18px;font-size:13px;margin:2px 2px 8px;text-align:left}
+#gxTries{font-size:12px;color:var(--red);margin:0 2px}
+#gGo,#gxWbGo{position:relative;overflow:hidden;width:100%;height:56px;min-height:56px;margin:0;border:0;border-radius:16px;background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px rgba(13,27,46,.25);transition:transform .15s}
+#gGo::before,#gxWbGo::before{content:"\2192";position:absolute;right:22px;color:var(--gold-l);transition:transform .25s}
+#gGo:active,#gxWbGo:active{transform:scale(.98)}
+#gGo:disabled{opacity:.75}
+#gGo::after,#gxWbGo::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(233,214,174,.35) 50%,transparent 65%);transform:translateX(-120%)}
+.gx-on::after{transition:transform .6s ease;transform:translateX(120%)!important}
+#login .login-link{border:0;background:none;padding:6px 2px;margin:10px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gx-links{display:flex;justify-content:space-between;flex-wrap:wrap}
+#login.gx-otp #gSkip{display:none!important}
+.gx-skip{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);text-align:center}
+#login:not(.gx-otp) .gx-skip{display:none}
+.gx-skip .gx-q{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--gold-ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.gx-skip .gx-q svg{width:15px;height:15px}
+.gx-skip small{display:block;margin-top:4px;font-size:11.5px;color:var(--mute)}
+.gx-skipbox{margin-top:12px;padding:14px;border-radius:14px;background:#FBF7EF;border:1px solid var(--gold-l);text-align:left;animation:gxRise .3s ease both}
+.gx-skipbox p{margin:0 0 10px;font-size:13px;color:var(--ink);line-height:1.45}
+.gx-row{display:flex;gap:8px}
+.gx-row button{flex:1;height:42px;border-radius:12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.gx-yes{border:0;background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff}
+.gx-no{border:1px solid var(--line);background:#fff;color:var(--navy)}
+.gx-who{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.gx-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,var(--navy),var(--navy2));color:var(--gold-l);font-family:var(--serif);font-size:22px}
+.gx-who b{display:block;font-size:17px;color:var(--navy)}.gx-who span{font-size:13px;color:var(--mute)}
+.gx-not{display:block;margin:12px auto 0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gx-trust{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;font-size:12px;color:var(--mute)}
+.gx-trust svg{width:14px;height:14px;color:#1f7a4d}
+.gx-foot{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.gx-foot a{color:var(--navy);font-weight:600;text-decoration:none}
+/* Guest services layer */
+#gxSvc{position:fixed;inset:0;z-index:25;overflow:auto;background:radial-gradient(120% 60% at 50% 0%,#fff 0%,var(--bg) 70%)}
+#gxSvc[hidden]{display:none}
+.gx-list{display:grid;gap:14px}
+.gx-opt{position:relative;overflow:hidden;display:grid;grid-template-columns:48px 1fr 20px;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(14,26,43,.04),0 6px 18px rgba(14,26,43,.05);text-decoration:none;color:var(--ink);-webkit-tap-highlight-color:transparent;transition:background .25s,color .25s,transform .2s,box-shadow .25s,border-color .25s;animation:gxRise .45s cubic-bezier(.2,.7,.2,1) both}
+.gx-opt:nth-child(2){animation-delay:.07s}.gx-opt:nth-child(3){animation-delay:.14s}
+.gx-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#F6EFE2;color:var(--gold-ink);transition:background .25s,color .25s}
+.gx-ic svg{width:22px;height:22px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.gx-t b{display:block;font-size:17px;font-weight:700}
+.gx-t span{display:block;margin-top:3px;font-size:13px;color:var(--mute);transition:color .25s}
+.gx-st{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;font-weight:700;color:#1f7a4d}
+.gx-st::before{content:"";width:7px;height:7px;border-radius:50%;background:#22a06b;animation:gxPulse 2s infinite}
+.gx-st.off{color:var(--mute)}.gx-st.off::before{background:#b8bfca;animation:none}
+.gx-st.warn{color:#9a6a00}.gx-st.warn::before{background:#e0a100}
+@keyframes gxPulse{0%{box-shadow:0 0 0 0 rgba(34,160,107,.5)}70%{box-shadow:0 0 0 7px rgba(34,160,107,0)}100%{box-shadow:0 0 0 0 rgba(34,160,107,0)}}
+.gx-ar{color:var(--gold);transition:transform .25s,color .25s}.gx-ar svg{width:20px;height:20px;display:block}
+.gx-opt::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(233,214,174,.35) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+@media (hover:hover){.gx-opt:hover{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;border-color:var(--navy);box-shadow:0 14px 30px rgba(13,27,46,.28);transform:translateY(-2px)}
+.gx-opt:hover .gx-ic{background:rgba(233,214,174,.14);color:var(--gold-l)}.gx-opt:hover .gx-t span{color:#B9C3D2}.gx-opt:hover .gx-ar{transform:translateX(4px);color:var(--gold-l)}.gx-opt:hover .gx-st{color:#7fe0b0}.gx-opt:hover .gx-ic svg{transform:scale(1.12) rotate(-6deg)}}
+.gx-opt.on{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;border-color:var(--navy);transform:scale(.98)}
+.gx-opt.on .gx-ic{background:rgba(233,214,174,.14);color:var(--gold-l)}.gx-opt.on .gx-t span{color:#B9C3D2}.gx-opt.on .gx-ar{color:var(--gold-l);transform:translateX(6px)}.gx-opt.on .gx-st{color:#7fe0b0}
+.gx-opt.on::after{transition:transform .6s ease;transform:translateX(120%)}.gx-opt.on .gx-ic svg{transform:scale(1.12) rotate(-6deg)}
+#gxRv{--x:50%;--y:50%;position:fixed;inset:0;z-index:60;pointer-events:none;background:linear-gradient(160deg,var(--navy),var(--navy2));clip-path:circle(0 at var(--x) var(--y));will-change:clip-path;transition:clip-path .6s cubic-bezier(.7,0,.2,1)}
+#gxRv.go{clip-path:circle(150vmax at var(--x) var(--y))}
+#gxRv.out{opacity:0;transition:opacity .35s ease .05s}
+#gxBack{position:fixed;top:12px;right:12px;z-index:45;display:none;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1px solid rgba(233,214,174,.45);background:rgba(13,27,46,.55);color:#fff;font:inherit;font-size:13px;font-weight:600;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer}
+body.gx-menu #gxBack{display:inline-flex}
+body:has(.kwarn[style*="block"]) #gxBack{top:46px}
+@keyframes gxRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gx-wrap *,#gxSvc *,#gxRv{animation:none!important;transition:none!important}.gx-mtn path{stroke-dashoffset:0}}
+</style>
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+</head><body>
 <header><div class="brand">ZEN MANALI · BY KEEKOO STAYS</div><h1 id="title">In-Room <em>Dining</em></h1><div class="chips"><span class="chip" id="roomTag"></span><span class="chip" id="eta">Delivered in ~30 min</span></div>
 <svg class="mtn" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 L0 30 L48 12 L86 28 L132 4 L178 26 L214 14 L262 32 L306 8 L350 26 L400 16 L400 46Z" fill="rgba(255,255,255,.06)"/><path d="M0 46 L0 38 L60 24 L110 36 L170 20 L230 36 L290 22 L346 36 L400 28 L400 46Z" fill="rgba(200,161,90,.10)"/></svg></header>
 <div class="bar"><div class="search"><input id="q" placeholder="Search dishes…"></div><nav class="tabs" id="tabs"></nav></div>
 <main id="list"></main>
 <button class="cartbar" id="cartbar"><span class="cbl"><span class="badge" id="cbN"></span><span><b id="cbT"></b><small id="cbS"></small></span></span><span class="cbgo">View order →</span></button>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
-<div class="login" id="login"><div class="lbox"><div class="brand" style="color:var(--gold-ink)">ZEN MANALI · IN-ROOM DINING</div>
-<div id="gDetails"><h2>Welcome</h2><div class="note" style="text-align:left;margin:0 0 6px">Please enter your details to order</div><input id="gName" placeholder="Full name" aria-label="Full name" maxlength="60" autocomplete="name"><input id="gPhone" type="tel" placeholder="10-digit mobile number" aria-label="Mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"></div>
-<div id="gVerify" hidden><h2>Verify with OTP</h2><div class="note" id="gDestination"></div><div class="otp-digits" id="gDigits" role="group" aria-label="Six-digit OTP"></div></div>
-<div id="gErr" class="note err" role="status"></div><button class="btn" id="gGo" type="button">Login</button><button class="login-link" id="gSkip" type="button" style="display:none">Can't get OTP</button><button class="login-link" id="gRe" type="button" style="display:none">Resend OTP</button><button class="login-link" id="gBack" type="button" style="display:none">Change number</button></div></div>
+<div class="login" id="login"><div class="gx-wrap"><div class="gx-top"><div class="gx-brand">ZEN MANALI</div><div class="gx-room gxRoom"></div></div><div class="gx-hero"><svg class="gx-mtn" viewBox="0 0 190 90" aria-hidden="true"><path d="M2 86 L48 34 L66 52 L98 12 L128 46 L146 30 L188 86"/><path d="M90 22 L98 12 L106 22"/></svg><div class="gx-when gxWhen"></div><h1 class="gx-h1" id="gxTitle">Welcome</h1><p class="gx-sub" id="gxSub">Please enter your details to continue</p></div><div class="gx-rule"></div><div class="gx-inside"><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></svg>Food &amp; drinks</span><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-11 4 7 3-4 5 8z"/><circle cx="17" cy="5" r="2"/></svg>Activities</span><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg>Heater</span></div><div class="gx-card" id="gxWb" hidden><div class="gx-who"><div class="gx-av" id="gxAv">G</div><div><b id="gxWbName"></b><span id="gxWbPhone"></span></div></div><button type="button" id="gxWbGo">Continue</button><button type="button" class="gx-not" id="gxNot">Not you? Log in with another number</button></div><div class="gx-card" id="gxForm"><div id="gDetails"><div class="gx-fld"><label for="gName">Full name</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="gName" placeholder="e.g. Rahul Sharma" aria-label="Full name" maxlength="60" autocomplete="name"></div><div class="gx-fld" id="gxPhoneF"><label for="gPhone">Mobile number</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span class="gx-cc">+91</span><input id="gPhone" type="tel" placeholder="10-digit number" aria-label="Mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"></div></div><div id="gVerify" hidden><div id="gDestination"></div><div id="gDigits" role="group" aria-label="Six-digit OTP"></div><div id="gxTries"></div></div><div id="gErr" class="note err" role="status"></div><button class="btn" id="gGo" type="button">Continue</button><div class="gx-links"><button class="login-link" id="gBack" type="button" style="display:none">Change number</button><button class="login-link" id="gRe" type="button" style="display:none">Resend OTP</button></div><button class="login-link" id="gSkip" type="button" style="display:none">Can't get OTP</button><div class="gx-skip"><button type="button" class="gx-q" id="gxSkipQ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Can't get OTP?</button><small>No SIM or WhatsApp here? Continue without it</small><div class="gx-skipbox" id="gxSkipBox" hidden><p>You can still order. Without the OTP we can't check your booking, so the <b>booking discount won't apply</b>.</p><div class="gx-row"><button type="button" class="gx-no" id="gxSkipNo">Try OTP again</button><button type="button" class="gx-yes" id="gxSkipYes">Continue</button></div></div></div></div><div class="gx-trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Your details are used only for your order</div><div class="gx-foot"><span>Need help?</span><a href="tel:">Call reception</a></div></div></div><div id="gxSvc" hidden><div class="gx-wrap"><div class="gx-top"><div class="gx-brand">ZEN MANALI</div><div class="gx-room gxRoom"></div></div><div class="gx-hero"><svg class="gx-mtn" viewBox="0 0 190 90" aria-hidden="true"><path d="M2 86 L48 34 L66 52 L98 12 L128 46 L146 30 L188 86"/><path d="M90 22 L98 12 L106 22"/></svg><div class="gx-when gxWhen"></div><h1 class="gx-h1">Guest services</h1><p class="gx-sub">Everything for your stay, in one place</p></div><div class="gx-rule"></div><div class="gx-list"><a class="gx-opt" href="#menu" id="gxFood"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></svg></div><div class="gx-t"><b>Food &amp; drinks</b><span>In-room dining · pay online</span><em class="gx-st" id="gxKst" style="font-style:normal">Kitchen open · till 11 pm</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a><a class="gx-opt" href="https://script.google.com/macros/s/AKfycby0H0g6HtW0RoCeybR0S4MkCMVvlKj7Y8ZlOc0BdmbPMYJMX2VRF6581zqrtHKfr7ucQw/exec?view=experiences" data-go="https://script.google.com/macros/s/AKfycby0H0g6HtW0RoCeybR0S4MkCMVvlKj7Y8ZlOc0BdmbPMYJMX2VRF6581zqrtHKfr7ucQw/exec?view=experiences"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-11 4 7 3-4 5 8z"/><circle cx="17" cy="5" r="2"/></svg></div><div class="gx-t"><b>Activities</b><span>Paragliding, rafting &amp; more</span><em class="gx-st" style="font-style:normal">Booking open today</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a><a class="gx-opt" href="https://script.google.com/macros/s/AKfycbyB9tbo263mt2kVhe79Hv92JYiQ46VjqezxiAgfSyJgbCLh0yy_YvDl7zg40204r_O4bQ/exec" data-go="https://script.google.com/macros/s/AKfycbyB9tbo263mt2kVhe79Hv92JYiQ46VjqezxiAgfSyJgbCLh0yy_YvDl7zg40204r_O4bQ/exec"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg></div><div class="gx-t"><b>Heater</b><span>Request a room heater</span><em class="gx-st" style="font-style:normal">Delivered in ~15 min</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a></div><div class="gx-foot"><span>Need help?</span><a href="tel:">Call reception</a></div></div></div><div id="gxRv"></div><button type="button" id="gxBack">&#8592; Services</button>
 <script>
 // Same Apps Script web app as before (menu, login, orders -> KDS, voice notes).
 const API='https://script.google.com/macros/s/AKfycbzEEPwyQK2GU2_QaPstoUzwXfIPn-L5BtRnsKV1UwmwZO7nUdjjYZ53y3GTFschaJYNhA/exec';
@@ -358,7 +453,7 @@ function gStep(verifying){
  gSent=verifying;
  $('#gDetails').hidden=verifying;$('#gVerify').hidden=!verifying;
  for(const id of ['gRe','gSkip','gBack'])$('#'+id).style.display=verifying?'block':'none';
- $('#gGo').textContent=verifying?'Verify OTP':'Login';
+ $('#gGo').textContent=verifying?'Verify OTP':'Continue';
  for(const input of gDigits)input.value='';
 }
 $('#gBack').onclick=()=>{if($('#gGo').disabled)return;gStep(false);$('#gErr').textContent='';$('#gPhone').focus()};
@@ -368,7 +463,7 @@ if(j.off) // discount switched off on the server: old login, no OTP
 return api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,''));
 $('#gDestination').textContent='Enter the six-digit OTP sent to the mobile number ending in '+p.slice(-4)+'.';
  gStep(true);b.disabled=false;err.textContent='';gDigits[0].focus()})
-.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Login';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.';if(DISC)$('#gSkip').style.display='block'})}
+.catch(e=>{b.disabled=false;b.textContent=gSent?'Verify OTP':'Continue';err.className='note err';err.textContent=e.message||'Could not send OTP. Please try again.';if(DISC)$('#gSkip').style.display='block'})}
 $('#gGo').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');const err=$('#gErr'),b=$('#gGo');err.className='note err';err.textContent='';
 if(n.length<2){err.textContent='Please enter your name.';return}
 if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
@@ -425,5 +520,59 @@ let kitchenTimer;
 function syncKitchenScreen(){clearTimeout(kitchenTimer);const open=kitchenUI();kitchenTimer=setTimeout(syncKitchenScreen,60000-kitchenNow()%60000);return open}
 if(ROOM){syncKitchenScreen();document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncKitchenScreen()});window.addEventListener('pageshow',syncKitchenScreen)}
 const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;kitchenServerTime=Number(j.kitchen&&j.kitchen.serverNow)||0;kitchenReceivedAt=performance.now();kitchenReady=!!j.kitchen;if(!syncKitchenScreen()||kitchenMinute()>=kitchenOrderCutoff)return;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
-api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
-</script></body></html>
+try{const c=JSON.parse(localStorage.getItem('qrMenuV2')||'null');if(c&&c.m&&Date.now()-c.t<6048e5){const hm=kitchenMinute(),mm=x=>{const[a,b]=String(x).split(':').map(Number);return a*60+b};loadMenu(c.m.map(r=>{if(!r.hours)return r;const w=String(r.hours).split('-');return Object.assign({},r,{open:hm>=mm(w[0])&&hm<mm(w[1])})}));render()}}catch(e){}
+api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{try{localStorage.setItem('qrMenuV2',JSON.stringify({t:Date.now(),m:j.menu}))}catch(e){}loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
+</script><script>
+/* ===== V2 connector: login -> Guest services -> Food (live menu) / Activities / Heater ===== */
+(function(){
+const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+const TABLE=/^T\d/i.test(ROOM);const LG=q('#login'),SVC=q('#gxSvc'),RV=q('#gxRv'),RM=/^T/i.test(ROOM)?'Table '+ROOM.replace(/^T/i,''):'Room '+ROOM;
+qa('.gxRoom').forEach(e=>e.textContent=ROOM?RM:'Zen Manali');
+function when(){const h=Number(kitchenClock.format(kitchenNow()).split(':')[0]),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening',t=new Date(kitchenNow()).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}).toLowerCase();qa('.gxWhen').forEach(e=>e.innerHTML='<i>'+g+'</i> · '+t)}
+function kst(){const k=q('#gxKst'),m=kitchenMinute();k.className='gx-st';
+ if(m<480||m>=kitchenClose){k.textContent='Kitchen closed · opens 8 am';k.classList.add('off')}
+ else if(m>=kitchenOrderCutoff){k.textContent='Ordering ended for tonight';k.classList.add('off')}
+ else if(kitchenClose-m<=30){k.textContent='Closing soon · last orders 10:58 pm';k.classList.add('warn')}
+ else if(m<660){k.textContent='Breakfast till 11 am · kitchen till 11 pm'}
+ else k.textContent='Kitchen open · till 11 pm'}
+function tick(){when();kst()}tick();setInterval(tick,30000);
+const motionOK=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function reveal(x,y,mid,done){if(!motionOK){mid();done&&done();return}
+ RV.style.setProperty('--x',x+'px');RV.style.setProperty('--y',y+'px');RV.className='';void RV.offsetWidth;
+ setTimeout(()=>RV.classList.add('go'),140);setTimeout(()=>{mid();RV.classList.add('out')},760);setTimeout(()=>{RV.className='';done&&done()},1200)}
+function fromEl(el,mid,done){const r=el.getBoundingClientRect();reveal(r.left+r.width/2,r.top+r.height/2,mid,done)}
+function showServices(){document.body.classList.remove('gx-menu');SVC.hidden=false;SVC.scrollTop=0;tick()}
+function showMenu(){SVC.hidden=true;document.body.classList.add('gx-menu');window.scrollTo(0,0)}
+/* after login (OTP, skip, or old login): live gSave hides #login -> open services with motion */
+const liveSave=gSave;gSave=function(){const b=q('#gGo');b.classList.add('gx-on');liveSave.apply(this,arguments);LG.style.display='flex';fromEl(b,()=>{LG.style.display='none';TABLE?showMenu():showServices()},()=>b.classList.remove('gx-on'))};
+/* Welcome back (saved login on this phone, same qrGuest key as before) */
+function wb(){const g=getGuest();if(!g)return false;q('#gxForm').hidden=true;q('#gxWb').hidden=false;q('#gxTitle').textContent='Welcome back';q('#gxSub').textContent='Good to see you again';
+ q('#gxWbName').textContent=g.name||'Guest';q('#gxAv').textContent=String(g.name||'G').trim().charAt(0).toUpperCase();q('#gxWbPhone').textContent='+91 •••••• '+String(g.phone||'').slice(-4);return true}
+function formMode(){q('#gxWb').hidden=true;q('#gxForm').hidden=false;q('#gxTitle').textContent='Welcome';q('#gxSub').textContent='Please enter your details to continue'}
+q('#gxWbGo').onclick=()=>{const g=getGuest();if(DISC&&g&&!gTok()&&!g.skip){formMode();q('#gName').value=g.name||'';q('#gPhone').value=g.phone||'';return}
+ const b=q('#gxWbGo');b.classList.add('gx-on');fromEl(b,()=>{LG.style.display='none';TABLE?showMenu():showServices()},()=>b.classList.remove('gx-on'))};
+q('#gxNot').onclick=()=>{try{localStorage.removeItem('qrGuest')}catch(e){}formMode();q('#gName').value='';q('#gPhone').value='';q('#gName').focus()};
+/* OTP step look: title, Can't get OTP box, shake on wrong code */
+const V=q('#gVerify'),D=q('#gDigits'),E=q('#gErr');let tries=5;
+new MutationObserver(()=>{const otp=!V.hidden;LG.classList.toggle('gx-otp',otp);q('#gxTitle').textContent=otp?'Verify':(q('#gxWb').hidden?'Welcome':'Welcome back');
+ q('#gxSub').textContent=otp?"One quick step to confirm it's you":(q('#gxWb').hidden?'Please enter your details to continue':'Good to see you again');if(otp){tries=5;q('#gxTries').textContent='';q('#gxSkipBox').hidden=true}}).observe(V,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(V.hidden||!/wrong otp/i.test(E.textContent))return;tries=Math.max(0,tries-1);D.classList.remove('gx-shake');void D.offsetWidth;D.classList.add('gx-shake','gx-bad');
+ if(navigator.vibrate)navigator.vibrate([40,40,40]);q('#gxTries').textContent=tries?tries+(tries>1?' tries':' try')+' left':'';
+ setTimeout(()=>{D.classList.remove('gx-bad');qa('#gDigits input').forEach(x=>x.value='');const f=q('#gDigits input');f&&f.focus()},900)}).observe(E,{childList:true,characterData:true,subtree:true});
+q('#gPhone').addEventListener('input',e=>q('#gxPhoneF').classList.toggle('ok',/^[6-9]\d{9}$/.test(e.target.value.replace(/\D/g,''))));
+q('#gxSkipQ').onclick=()=>{q('#gxSkipBox').hidden=false};
+q('#gxSkipNo').onclick=()=>{q('#gxSkipBox').hidden=true;const f=q('#gDigits input');f&&f.focus()};
+q('#gxSkipYes').onclick=()=>q('#gSkip').click();   /* live "Can't get OTP" login (no token = no booking discount) */
+/* Service cards */
+qa('.gx-opt').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.classList.contains('on'))return;a.classList.add('on');
+ const go=a.dataset.go;reveal(e.clientX||innerWidth/2,e.clientY||innerHeight/2,()=>{if(go){location.href=go;return}showMenu();syncKitchenScreen()},()=>a.classList.remove('on'))}));
+q('#gxBack').onclick=()=>{if(q('#sheet').style.display==='flex'&&!TXN)closeCart&&closeCart();showServices()};
+window.addEventListener('pageshow',()=>qa('.gx-opt.on').forEach(a=>a.classList.remove('on')));
+/* Start: PayU return -> straight to the payment result (live flow). Otherwise services under the login. */
+if(TABLE){q('#gxBack').style.display='none';qa('.gx-inside').forEach(e=>e.style.display='none')}
+if(TXN||!ROOM||TABLE){document.body.classList.add('gx-menu');SVC.hidden=true;if(!ROOM)q('#gxBack').style.display='none';if(TABLE&&!TXN&&getGuest()&&wb())LG.style.display='flex';return}
+SVC.hidden=false;
+if(getGuest()){if(wb())LG.style.display='flex'}
+})();
+</script>
+</body></html>
