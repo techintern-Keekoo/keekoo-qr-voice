@@ -340,23 +340,28 @@ upload=new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.r
 function vVerify(token,e){let n=0;const chk=()=>api({api:'vstatus',token:token}).then(j=>{if(j.saved)return true;if(++n<3)return new Promise(z=>setTimeout(z,1500)).then(chk);throw e});return chk().catch(()=>{throw e})}
 function bindMic(){const b=$('#vRec');if(!b)return;b.addEventListener('click',micTap);b.oncontextmenu=e=>e.preventDefault();vLine();}
 
-function openCart(){if(!kitchenAllowsOrder())return;$('#sheet').dataset.checkout='1';const{c,t}=totals();let h=steps(1)+'<h3>Your order'+(ROOM?' · '+PLACE:'')+'</h3>';
+function openCart(){if(!kitchenAllowsOrder())return;$('#sheet').dataset.checkout='1';const{c,t}=totals();let h=(PAY?'':steps(1))+'<h3>Your order'+(ROOM?' · '+PLACE:'')+'</h3>';
 for(const k in cart){const x=cart[k];h+='<div class="row"><div class="l">'+esc(x.name)+'<div style="color:var(--mute);font-size:12px">'+rs(x.price)+' each</div></div><div class="qty"><button data-m="'+k+'">−</button><span>'+x.qty+'</span><button data-p="'+k+'">+</button></div><div style="min-width:64px;text-align:right;font-weight:600">'+rs(x.qty*x.price)+'</div></div>'}
 const keep=$('#notes')?$('#notes').value:'';
-h+='<div class="row"><span>Total items</span><b>'+c+'</b></div><div class="tot"><span>'+(PAY?'Food total':'Grand Total')+'</span><span>'+rs(t)+'</span></div>'+
+h+='<div class="row"><span>Total items</span><b>'+c+'</b></div>'+(PAY?'':'<div class="tot"><span>Grand Total</span><span>'+rs(t)+'</span></div>')+
 '<div class="nwrap"><textarea id="notes" rows="2" maxlength="200" placeholder="Cooking notes (less spicy, no onion…)"></textarea>'+
 (CAN_REC?'<button class="micb" id="vRec" aria-label="Tap to start or stop a voice note">'+MIC_SVG+'</button>':'')+'</div><div class="vline" id="vline"></div>'+
-(PAY?'<button class="btn" id="place">Next · see bill</button><button class="btn ghost" id="more">Add more items</button><div class="note">Discount and GST are shown on the next screen.</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button><button class="btn ghost" id="more">Add more items</button><div class="note">Taxes, if any, are added on the final bill</div>');
-$('#box').innerHTML=h;$('#notes').value=keep;$('#sheet').style.display='flex';$('#place').onclick=place;$('#more').onclick=closeCart;bindMic();}
+(PAY?'<div class="receipt" id="billBox"><div class="note">Calculating bill…</div></div><div id="offBox"></div><button class="btn" id="place" disabled>Calculating bill…</button><div class="note">UPI · Cards · Netbanking via PayU</div><button class="btn ghost" id="more">Add more items</button><div class="note">Your order goes to the kitchen only after payment.</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button><button class="btn ghost" id="more">Add more items</button><div class="note">Taxes, if any, are added on the final bill</div>');
+$('#box').innerHTML=h;$('#notes').value=keep;$('#sheet').style.display='flex';$('#place').onclick=place;$('#more').onclick=closeCart;bindMic();if(PAY)billLoad();}
+/* ONE-STEP PAY (18 Dec): bill comes from the server in the background; Pay opens PayU directly */
+let BILLSEQ=0,BILLT=0;function billLoad(){const seq=++BILLSEQ;clearTimeout(BILLT);BILLT=setTimeout(()=>{const items=Object.values(cart).map(x=>({name:x.name,qty:x.qty}));if(!items.length)return;
+api({api:'quote',room:ROOM,k:KEY,items:items,token:gTok()}).then(q=>{if(seq!==BILLSEQ||!$('#billBox'))return;const half=q.gstRate/2;
+$('#billBox').innerHTML='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+(q.disc>0?'<div class="row" style="color:#1f7a4d"><span>Discount '+q.discPct+'%'+(q.discLabel?' · '+esc(q.discLabel):'')+'</span><b>−'+rs2(q.disc)+'</b></div>':'')+'<div class="row"><span>CGST '+half+'%</span><span>'+rs2(q.cgst)+'</span></div><div class="row"><span>SGST '+half+'%</span><span>'+rs2(q.sgst)+'</span></div><div class="tot"><span>To pay</span><span>'+rs2(q.total)+'</span></div>';
+$('#offBox').innerHTML=offBill(q);const p=$('#place');p.disabled=false;p.innerHTML=LOCK+'Pay '+rs2(q.total)+' securely'})
+.catch(err=>{if(seq!==BILLSEQ||!$('#billBox'))return;$('#billBox').innerHTML='<div class="note err">'+esc(err.message)+'</div>';const p=$('#place');p.disabled=false;p.textContent='Try again';p.onclick=()=>{p.onclick=place;p.disabled=true;p.textContent='Calculating bill…';billLoad()}})},250)}
 async function place(){if(!kitchenAllowsOrder())return;const b=$('#place');if(!ROOM){b.insertAdjacentHTML('afterend','<div class="note err">Please scan the QR code in your room.</div>');return}
 if(V.state==='rec'){b.disabled=true;b.textContent='Saving voice note…';await new Promise(ok=>{afterStop=ok;setTimeout(()=>{if(afterStop===ok){afterStop=null;ok()}},8000);recStop()});b.disabled=false}
 const items=Object.values(cart).map(x=>({name:x.name,qty:x.qty}));const notes=$('#notes').value;const{t}=totals();
-b.disabled=true;b.textContent=PAY?'Calculating bill…':'Placing order…';
+b.disabled=true;b.textContent=PAY?'Opening secure payment…':'Placing order…';
 let voice='';if(upload&&(V.state==='up'||V.state==='ok'))voice=await upload;
 if(!kitchenAllowsOrder())return;
 if(PAY){ // prices + GST come from the server (menu sheet). The page never sends prices.
-api({api:'quote',room:ROOM,k:KEY,items:items,token:gTok()}).then(q=>payScreen(q,items,notes,voice))
-.catch(err=>{b.disabled=false;b.textContent='Try again';b.insertAdjacentHTML('afterend','<div class="note err">'+esc(err.message)+'</div>')});return}
+goPay(b,items,notes,voice);return}
 api({api:'order',room:ROOM,items:items,notes:notes,voice:voice}).then(j=>{const id=j.orderNo;
 for(const k in cart)delete cart[k];V={state:'idle',token:'',url:'',sec:0,err:''};upload=null;render();
 cookScreen(id,'Grand total '+rs(t),closeCart)})
@@ -375,7 +380,8 @@ h+='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+
 '<button class="btn" id="payBtn">'+LOCK+'Pay '+rs2(q.total)+' securely</button><div class="note">UPI · Cards · Netbanking via PayU</div><button class="btn ghost" id="back">Back</button>'+
 '<div class="note">Your order goes to the kitchen only after payment.</div>';
 $('#box').innerHTML=h;$('#back').onclick=openCart;
-$('#payBtn').onclick=()=>{if(!kitchenAllowsOrder())return;const b=$('#payBtn');const g=getGuest()||{};b.disabled=true;b.textContent='Opening payment…';
+$('#payBtn').onclick=()=>goPay($('#payBtn'),items,notes,voice);}
+function goPay(b,items,notes,voice){if(!kitchenAllowsOrder())return;const g=getGuest()||{};b.disabled=true;b.textContent='Opening secure payment…';
 api({api:'payStart',room:ROOM,k:KEY,items:items,notes:notes,voice:voice,name:g.name||'',phone:g.phone||'',token:gTok()},0).then(j=>{
 if(!kitchenAllowsOrder())return;
 if(!/^https:\/\/(secure|test)\.payu\.in\/_payment$/.test(j.action))throw new Error('Payment setup error. Please call reception.');
@@ -386,7 +392,7 @@ f.addEventListener('submit',e=>{if(!kitchenAllowsOrder())e.preventDefault()});
 for(const n in j.fields){const i=document.createElement('input');i.type='hidden';i.name=n;i.value=j.fields[n];f.appendChild(i)}
 const s=document.createElement('button');s.type='submit';s.className='btn';s.innerHTML=LOCK+'Continue to secure payment · '+rs2(j.total);f.appendChild(s);
 b.replaceWith(f);s.focus();f.submit()})
-.catch(err=>{b.disabled=false;b.textContent='Try again';b.insertAdjacentHTML('afterend','<div class="note err">'+esc(err.message)+'</div>')})};}
+.catch(err=>{b.disabled=false;b.textContent='Try again';b.insertAdjacentHTML('afterend','<div class="note err">'+esc(err.message)+'</div>')})}
 // Back from PayU (?txn=...): ask the server (it checks with PayU) until the order is confirmed or failed.
 // ---- Cooking screen after order is confirmed (25-30 min countdown) ----
 function cookScreen(orderNo,line,done,trackDelivery){delete $('#sheet').dataset.checkout;clearInterval(window.__ck);const TBL=PLACE[0]==='T';
