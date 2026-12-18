@@ -534,7 +534,7 @@ function offLbl(l){return l==='Staying guest'?'OTA booking':(l||'')}
 function offGet(){const g=getGuest();return g&&g.room===ROOM?g:null}
 function offPct(){const g=offGet();return g&&Number(g.pct)>0?Number(g.pct):0}
 function offSet(pct,label){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');if(!g||g.room!==ROOM)return;g.pct=Number(pct)||0;g.label=label||'';localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}offStrip()}
-function offPrice(p){const k=offPct();return k?'<span class="offp"><s>'+rs(p)+'</s><b>'+rs(Math.round(p*(100-k)/100))+'</b></span>':rs(p)}
+function offPrice(p){const k=/^T\d/i.test(ROOM)?0:offPct();   /* tables: normal dish prices, 10% comes off the whole bill */return k?'<span class="offp"><s>'+rs(p)+'</s><b>'+rs(Math.round(p*(100-k)/100))+'</b></span>':rs(p)}
 function offStrip(){const el=document.getElementById('offStrip');if(!el)return;const g=offGet(),k=offPct();
  if(k){el.className='offstrip';el.innerHTML='<span class="ic">'+k+'%</span><div><b>'+k+'% off unlocked</b><br>Comes off at checkout'+(g.label?' · '+esc(offLbl(g.label)):'')+'</div>';el.hidden=false;return}
  if(g&&g.skip&&typeof DISC!=='undefined'&&DISC){el.className='offstrip lock';el.innerHTML='<span class="ic">🔒</span><div><b>Up to '+OFF_BEST+'% off food</b><br>Verify your number to unlock it</div><button type="button" id="offUnlock">Verify</button>';el.hidden=false;
