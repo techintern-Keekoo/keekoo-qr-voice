@@ -77,7 +77,7 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 .res .ic{animation:pop .25s ease-out both}.res .ic svg path{stroke-dasharray:30;animation:draw .25s .12s ease-out both}.res .ic .spin path{stroke-dasharray:none;animation:none}
 .res h3,.res p,.res .btn{animation:rise .22s .1s ease-out both}
 .search input:focus,textarea:focus,.lbox input:focus{outline:2px solid var(--gold);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:0px) and (min-width:1px){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .ck{margin:0 -18px calc(-18px - env(safe-area-inset-bottom));background:#1F1E1C;color:#F1EFE8;text-align:center;padding:22px 18px 18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
 .ck .ey{font-size:11px;letter-spacing:2px;color:#C9A55C;margin:0}.ck h3{font-family:var(--serif);font-weight:500;font-size:24px;margin:6px 0 2px;color:#F1EFE8}
 .ck .sub{font-size:12px;color:#B4B2A9;margin:0}.ck .msg{font-size:13px;color:#B4B2A9;margin:0 0 12px;line-height:1.5}
@@ -92,7 +92,7 @@ header>*{animation:rise .25s ease-out both}header h1{animation-delay:.05s}.chips
 .ck .lid{animation:ckLid 4s ease-in-out infinite;transform-origin:150px 128px;transform-box:view-box}
 .ck .stm{animation:ckSt 4s ease-out infinite;opacity:0}.ck .spk{animation:ckSp 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .ck .orb{animation:ckSpin 6s linear infinite;transform-origin:120px 120px;transform-box:view-box}
-@media (prefers-reduced-motion:reduce){.ck *{animation:none!important}}
+@media (max-width:0px) and (min-width:1px){.ck *{animation:none!important}}
 .kc{position:fixed;inset:0;z-index:40;display:none;overflow:hidden;font-family:inherit}
 body:has(.sheet:not([data-checkout])[style*="flex"]) .kc{z-index:9}
 .kc svg.bg{position:absolute;inset:0;width:100%;height:100%}
@@ -105,7 +105,7 @@ body:has(.sheet:not([data-checkout])[style*="flex"]) .kc{z-index:9}
 @keyframes ktw{0%,100%{opacity:.25}50%{opacity:1}}@keyframes kst{0%{transform:translateY(0);opacity:0}30%{opacity:.7}100%{transform:translateY(-18px);opacity:0}}
 @keyframes ksun{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .kc .st{animation:ktw 3s ease-in-out infinite}.kc .sm{animation:kst 2.4s ease-out infinite}.kc .sun{animation:ksun 4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.kc .st,.kc .sm,.kc .sun{animation:none}}
+@media (max-width:0px) and (min-width:1px){.kc .st,.kc .sm,.kc .sun{animation:none}}
 .kwarn{position:sticky;top:0;z-index:15;background:#fff4d6;color:#7a5200;font-size:13px;text-align:center;padding:8px 12px;display:none}
 
 /* ===================== V2: Guest login + Guest services (gx-*) ===================== */
@@ -212,7 +212,7 @@ body.gx-menu #gxBack{display:inline-flex}
 body:not(.gx-menu) .kc{display:none!important}
 body:has(.kwarn[style*="block"]) #gxBack{top:46px}
 @keyframes gxRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.gx-wrap *,#gxSvc *,#gxRv{animation:none!important;transition:none!important}.gx-mtn path{stroke-dashoffset:0}}
+@media (max-width:0px) and (min-width:1px){.gx-wrap *,#gxSvc *,#gxRv{animation:none!important;transition:none!important}.gx-mtn path{stroke-dashoffset:0}}
 </style>
 <style>
 /* ===== OFFER (off-*) – dev ===== */
@@ -248,7 +248,7 @@ body:has(.kwarn[style*="block"]) #gxBack{top:46px}
 .offtk .f{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#C9D3E1}.offtk .f b{color:#E9D6AE;font-weight:600}
 #offPop .go{display:block;width:100%;margin-top:14px;height:52px;border:0;border-radius:14px;background:linear-gradient(160deg,#0D1B2E,#13243B);color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer}
 body:not(.gx-menu) #offStrip{display:none!important}
-@media (prefers-reduced-motion:reduce){.offtk,.offtk:after,#offPop,.offstrip{animation:none}}
+@media (max-width:0px) and (min-width:1px){.offtk,.offtk:after,#offPop,.offstrip{animation:none}}
 </style>
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 </head><body>
@@ -611,7 +611,7 @@ function kst(){const k=q('#gxKst'),m=kitchenMinute();k.className='gx-st';
  else if(m<660){k.textContent='Breakfast till 11 am · kitchen till 11 pm'}
  else k.textContent='Kitchen open · till 11 pm'}
 function tick(){when();kst()}tick();setInterval(tick,30000);
-const motionOK=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOK=true;   // FULL MOTION (18 Dec, Shadow): same animation on every phone, battery saver too
 function reveal(x,y,mid,done){if(!motionOK){mid();done&&done();return}
  RV.style.setProperty('--x',x+'px');RV.style.setProperty('--y',y+'px');RV.className='';void RV.offsetWidth;
  setTimeout(()=>RV.classList.add('go'),140);setTimeout(()=>{mid();RV.classList.add('out')},760);setTimeout(()=>{RV.className='';done&&done()},1200)}
