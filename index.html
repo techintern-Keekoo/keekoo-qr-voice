@@ -214,12 +214,48 @@ body:has(.kwarn[style*="block"]) #gxBack{top:46px}
 @keyframes gxRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gx-wrap *,#gxSvc *,#gxRv{animation:none!important;transition:none!important}.gx-mtn path{stroke-dashoffset:0}}
 </style>
+<style>
+/* ===== OFFER (off-*) – dev ===== */
+.offstrip{display:flex;align-items:center;justify-content:flex-start;gap:10px;box-sizing:border-box;width:calc(100% - 32px);max-width:688px;margin:10px auto 4px;background:#F7EFDF;border:1px solid #E9D6AE;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#7A5A1C;animation:offIn .35s ease-out both}
+.offstrip[hidden]{display:none}
+.offstrip .ic{min-width:38px;height:32px;padding:0 6px;border-radius:9px;background:#0D1B2E;color:#C8A15A;display:grid;place-items:center;font-weight:800;font-size:12px}
+.offstrip b{color:#0E1A2B}
+.offstrip>div{flex:1;margin:0;padding:0;text-align:left;min-width:0}
+.offstrip>.ic{flex:none}
+.offstrip.lock{background:#fff;border:1.5px dashed #C9CFDA;color:#3B475A}
+.offstrip.lock .ic{background:#EEF0F4;color:#6B7686}
+.offstrip button{margin-left:auto;border:0;background:#0D1B2E;color:#fff;font:700 12px inherit;font-family:inherit;padding:8px 12px;border-radius:10px;cursor:pointer}
+.offp s{color:#98A2B1;margin-right:5px;font-weight:500}.offp b{color:#0B6B2E}
+@keyframes offIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.offsaved{margin:10px 0 4px;border-radius:12px;background:#E8F6EC;color:#0B6B2E;font-weight:700;font-size:13.5px;padding:11px;text-align:center}
+.offup{margin:8px 0;border:1px dashed #C8A15A;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#7A5A1C;background:#FFFCF6}
+.offup b{color:#0E1A2B}
+#offPop{position:fixed;inset:0;z-index:60;background:rgba(14,26,43,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:offIn .25s ease-out both}
+#offPop .card{width:100%;max-width:380px;background:#F5F6F9;border-radius:24px;padding:22px 18px 18px;box-shadow:0 30px 60px -20px rgba(14,26,43,.5)}
+#offPop h2{font-family:var(--serif,Georgia),serif;font-weight:500;font-size:28px;margin:0 2px 2px;color:#0E1A2B}
+#offPop .sub{font-size:13px;color:#6B7686;margin:0 2px 12px}
+.offtk{position:relative;border-radius:20px;background:linear-gradient(150deg,#0D1B2E,#13243B);color:#fff;padding:20px 18px 16px;overflow:hidden;animation:offPopIn .6s cubic-bezier(.2,1.4,.4,1) both;
+ -webkit-mask:radial-gradient(circle 11px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;
+ mask:radial-gradient(circle 11px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat}
+.offtk:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(233,214,174,.28) 45%,transparent 60%);transform:translateX(-120%);animation:offShine 2.6s 1s ease-in-out infinite}
+@keyframes offShine{60%,100%{transform:translateX(120%)}}
+@keyframes offPopIn{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.offtk .k{font-size:10.5px;letter-spacing:.22em;color:#E9D6AE;font-weight:700}
+.offtk .big{font-family:var(--serif,Georgia),serif;font-size:56px;line-height:1;margin:8px 0 2px}
+.offtk .big i{font-style:normal;font-size:24px;color:#C8A15A}
+.offtk .s{font-size:13px;color:#C9D3E1}
+.offtk .cut{border-top:1.5px dashed rgba(233,214,174,.45);margin:14px -18px 10px}
+.offtk .f{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#C9D3E1}.offtk .f b{color:#E9D6AE;font-weight:600}
+#offPop .go{display:block;width:100%;margin-top:14px;height:52px;border:0;border-radius:14px;background:linear-gradient(160deg,#0D1B2E,#13243B);color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer}
+body:not(.gx-menu) #offStrip{display:none!important}
+@media (prefers-reduced-motion:reduce){.offtk,.offtk:after,#offPop,.offstrip{animation:none}}
+</style>
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 </head><body>
 <header><div class="brand">ZEN MANALI · BY KEEKOO STAYS</div><h1 id="title">In-Room <em>Dining</em></h1><div class="chips"><span class="chip" id="roomTag"></span><span class="chip" id="eta">Delivered in ~30 min</span></div>
 <svg class="mtn" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 L0 30 L48 12 L86 28 L132 4 L178 26 L214 14 L262 32 L306 8 L350 26 L400 16 L400 46Z" fill="rgba(255,255,255,.06)"/><path d="M0 46 L0 38 L60 24 L110 36 L170 20 L230 36 L290 22 L346 36 L400 28 L400 46Z" fill="rgba(200,161,90,.10)"/></svg></header>
 <div class="bar"><div class="search"><input id="q" placeholder="Search dishes…"></div><nav class="tabs" id="tabs"></nav></div>
-<main id="list"></main>
+<div id="offStrip" class="offstrip" hidden></div><main id="list"></main>
 <button class="cartbar" id="cartbar"><span class="cbl"><span class="badge" id="cbN"></span><span><b id="cbT"></b><small id="cbS"></small></span></span><span class="cbgo">View order →</span></button>
 <div class="sheet" id="sheet"><div class="box" id="box"></div></div>
 <div class="login" id="login"><div class="gx-wrap"><div class="gx-top"><div class="gx-brand">ZEN MANALI</div><div class="gx-room gxRoom"></div></div><div class="gx-hero"><svg class="gx-mtn" viewBox="0 0 190 90" aria-hidden="true"><path d="M2 86 L48 34 L66 52 L98 12 L128 46 L146 30 L188 86"/><path d="M90 22 L98 12 L106 22"/></svg><div class="gx-when gxWhen"></div><h1 class="gx-h1" id="gxTitle">Welcome</h1><p class="gx-sub" id="gxSub">Please enter your details to continue</p></div><div class="gx-rule"></div><div class="gx-inside"><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></svg>Food &amp; drinks</span><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-11 4 7 3-4 5 8z"/><circle cx="17" cy="5" r="2"/></svg>Activities</span><span class="gx-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg>Heater</span></div><div class="gx-card" id="gxWb" hidden><div class="gx-who"><div class="gx-av" id="gxAv">G</div><div><b id="gxWbName"></b><span id="gxWbPhone"></span></div></div><button type="button" id="gxWbGo">Continue</button><button type="button" class="gx-not" id="gxNot">Not you? Log in with another number</button></div><div class="gx-card" id="gxForm"><div id="gDetails"><div class="gx-fld"><label for="gName">Full name</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="gName" placeholder="e.g. Rahul Sharma" aria-label="Full name" maxlength="60" autocomplete="name"></div><div class="gx-fld" id="gxPhoneF"><label for="gPhone">Mobile number</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span class="gx-cc">+91</span><input id="gPhone" type="tel" placeholder="10-digit number" aria-label="Mobile number" inputmode="numeric" maxlength="10" autocomplete="tel"></div></div><div id="gVerify" hidden><div id="gDestination"></div><div id="gDigits" role="group" aria-label="Six-digit OTP"></div><div id="gxTries"></div></div><div id="gErr" class="note err" role="status"></div><button class="btn" id="gGo" type="button">Continue</button><div class="gx-links"><button class="login-link" id="gBack" type="button" style="display:none">Change number</button><button class="login-link" id="gRe" type="button" style="display:none">Resend OTP</button></div><button class="login-link" id="gSkip" type="button" style="display:none">Can't get OTP</button><div class="gx-skip"><button type="button" class="gx-q" id="gxSkipQ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Can't get OTP?</button><small>No SIM or WhatsApp here? Continue without it</small><div class="gx-skipbox" id="gxSkipBox" hidden><p>You can still order. Without the OTP we can't check your booking, so the <b>booking discount won't apply</b>.</p><div class="gx-row"><button type="button" class="gx-no" id="gxSkipNo">Try OTP again</button><button type="button" class="gx-yes" id="gxSkipYes">Continue</button></div></div></div></div><div class="gx-trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Your details are used only for your order</div><div class="gx-foot"><span>Need help?</span><a href="tel:">Call reception</a></div></div></div><div id="gxSvc" hidden><div class="gx-wrap"><div class="gx-top"><div class="gx-brand">ZEN MANALI</div><div class="gx-room gxRoom"></div></div><div class="gx-hero"><svg class="gx-mtn" viewBox="0 0 190 90" aria-hidden="true"><path d="M2 86 L48 34 L66 52 L98 12 L128 46 L146 30 L188 86"/><path d="M90 22 L98 12 L106 22"/></svg><div class="gx-when gxWhen"></div><h1 class="gx-h1">Guest services</h1><p class="gx-sub">Everything for your stay, in one place</p></div><div class="gx-rule"></div><div class="gx-list"><a class="gx-opt" href="#menu" id="gxFood"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M6 13v8M17 21V3c-2 1-3 4-3 7s1 3 3 3"/></svg></div><div class="gx-t"><b>Food &amp; drinks</b><span>In-room dining · pay online</span><em class="gx-st" id="gxKst" style="font-style:normal">Kitchen open · till 11 pm</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a><a class="gx-opt" href="https://script.google.com/macros/s/AKfycby0H0g6HtW0RoCeybR0S4MkCMVvlKj7Y8ZlOc0BdmbPMYJMX2VRF6581zqrtHKfr7ucQw/exec?view=experiences" data-go="https://script.google.com/macros/s/AKfycby0H0g6HtW0RoCeybR0S4MkCMVvlKj7Y8ZlOc0BdmbPMYJMX2VRF6581zqrtHKfr7ucQw/exec?view=experiences"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-11 4 7 3-4 5 8z"/><circle cx="17" cy="5" r="2"/></svg></div><div class="gx-t"><b>Activities</b><span>Paragliding, rafting &amp; more</span><em class="gx-st" style="font-style:normal">Booking open today</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a><a class="gx-opt" href="https://script.google.com/macros/s/AKfycbyB9tbo263mt2kVhe79Hv92JYiQ46VjqezxiAgfSyJgbCLh0yy_YvDl7zg40204r_O4bQ/exec" data-go="https://script.google.com/macros/s/AKfycbyB9tbo263mt2kVhe79Hv92JYiQ46VjqezxiAgfSyJgbCLh0yy_YvDl7zg40204r_O4bQ/exec"><div class="gx-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg></div><div class="gx-t"><b>Heater</b><span>Request a room heater</span><em class="gx-st" style="font-style:normal">Delivered in ~15 min</em></div><div class="gx-ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a></div><div class="gx-foot"><span>Need help?</span><a href="tel:">Call reception</a></div></div></div><div id="gxRv"><div class="gx-ld"><svg viewBox="0 0 120 58" aria-hidden="true"><path d="M2 56 L30 22 L42 34 L62 6 L82 30 L94 20 L118 56"/></svg><b id="gxLdT">Opening…</b><small>ZEN MANALI</small></div></div><button type="button" id="gxBack">&#8592; Services</button>
@@ -253,13 +289,13 @@ function render(){const q=$('#q').value.trim().toLowerCase();let h='',k=0;const 
 MENU.forEach((c,ci)=>{const its=all.filter(i=>i.cat===c.cat&&(!q||i.name.toLowerCase().includes(q)));if(!its.length||(!q&&ci!==CUR))return;
 h+='<h2 id="c-'+ci+'">'+esc(c.cat)+(String(c.cat).trim().toUpperCase()==='BREAKFAST'&&its[0].hours?' · '+esc(its[0].hours):'')+'</h2>';
 its.forEach(it=>{const n=cart[it.id]?cart[it.id].qty:0;
-h+='<div class="item'+(it.open?'':' off')+'" style="--i:'+Math.min(k++,8)+'"><div class="info"><div class="n">'+esc(it.name)+'</div><div class="p">'+rs(it.price)+'</div>'+(it.open?'':'<div class="offt">Available '+esc(it.hours)+'</div>')+'</div>'+
+h+='<div class="item'+(it.open?'':' off')+'" style="--i:'+Math.min(k++,8)+'"><div class="info"><div class="n">'+esc(it.name)+'</div><div class="p">'+offPrice(it.price)+'</div>'+(it.open?'':'<div class="offt">Available '+esc(it.hours)+'</div>')+'</div>'+
 (!it.open?'<button class="add" disabled>ADD</button>':n?'<div class="qty'+(BUMP===it.id?(NEWQ?' new':' bump'):'')+'"><button data-m="'+it.id+'">−</button><span>'+n+'</span><button data-p="'+it.id+'">+</button></div>':'<button class="add" data-p="'+it.id+'">ADD</button>')+'</div>'});});
 $('#list').classList.toggle('enter',enter);$('#list').innerHTML=h||'<div class="empty">No dish found</div>';BUMP='';bar();}
 function change(id,d){const it=all.find(i=>i.id===id);if(!it||(d>0&&(!it.open||(ROOM&&kitchenMinute()>=kitchenOrderCutoff))))return;if(!cart[id])cart[id]={name:it.name,price:it.price,qty:0};
 cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];BUMP=id;NEWQ=d>0&&cart[id]&&cart[id].qty===1;render();if($('#sheet').style.display==='flex')openCart();}
 function totals(){let c=0,t=0;for(const k in cart){c+=cart[k].qty;t+=cart[k].qty*cart[k].price}return{c,t}}
-function bar(){const{c,t}=totals();$('#cartbar').style.display=c?'flex':'none';const bn=$('#cbN');if(bn.textContent!==String(c)){bn.textContent=c;bn.classList.remove('bump');void bn.offsetWidth;bn.classList.add('bump')}$('#cbT').textContent=rs(t);$('#cbS').textContent=c+' item'+(c>1?'s':'')+(PAY?' · taxes on next step':'');}
+function bar(){const{c,t}=totals();$('#cartbar').style.display=c?'flex':'none';const bn=$('#cbN');if(bn.textContent!==String(c)){bn.textContent=c;bn.classList.remove('bump');void bn.offsetWidth;bn.classList.add('bump')}$('#cbT').textContent=rs(t);$('#cbS').textContent=c+' item'+(c>1?'s':'')+(PAY?' · taxes on next step':'');offBar(t);}
 document.addEventListener('click',e=>{const d=e.target.dataset;if(d.p)change(d.p,1);if(d.m)change(d.m,-1);});
 $('#q').oninput=render;
 function drawTabs(){$('#tabs').innerHTML=MENU.map((c,ci)=>'<button data-t="'+ci+'"'+(ci===CUR?' class="on"':'')+'>'+esc(c.cat)+'</button>').join('');}
@@ -335,7 +371,7 @@ h+='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+
 (q.disc>0?'<div class="row" style="color:#1f7a4d"><span>Discount '+q.discPct+'%'+(q.discLabel?' · '+esc(q.discLabel):'')+'</span><b>−'+rs2(q.disc)+'</b></div>':'')+
 '<div class="row"><span>CGST '+half+'%</span><span>'+rs2(q.cgst)+'</span></div>'+
 '<div class="row"><span>SGST '+half+'%</span><span>'+rs2(q.sgst)+'</span></div>'+
-'<div class="tot"><span>To pay</span><span>'+rs2(q.total)+'</span></div></div>'+
+'<div class="tot"><span>To pay</span><span>'+rs2(q.total)+'</span></div></div>'+offBill(q)+
 '<button class="btn" id="payBtn">'+LOCK+'Pay '+rs2(q.total)+' securely</button><div class="note">UPI · Cards · Netbanking via PayU</div><button class="btn ghost" id="back">Back</button>'+
 '<div class="note">Your order goes to the kitchen only after payment.</div>';
 $('#box').innerHTML=h;$('#back').onclick=openCart;
@@ -483,7 +519,7 @@ if(!gSent)return gSend(n,p);
 const c=gDigits.map(input=>input.value).join('');if(c.length!==6){err.textContent='Please enter the 6-digit OTP.';return}
 b.disabled=true;b.textContent='Checking…';
 api({api:'otpVerify',name:n,phone:p,code:c,room:ROOM,k:KEY}).then(j=>{gSave(n,p,j.token,0,j.exp);
-if(j.pct>0)toastMsg('You get '+j.pct+'% off food'+(j.label?' · '+j.label:''))})
+offSet(j.pct,j.label)})
 .catch(e=>{b.disabled=false;b.textContent='Verify OTP';err.textContent=e.message||'Could not verify. Please try again.'});};
 $('#gRe').onclick=()=>{if($('#gGo').disabled)return;const n=$('#gName').value.trim(),p=$('#gPhone').value.replace(/\D/g,'');if(n.length>=2&&/^[6-9]\d{9}$/.test(p))gSend(n,p)};
 $('#gPhone').oninput=()=>{if(gSent)gStep(false)};
@@ -492,6 +528,33 @@ $('#gSkip').onclick=()=>{const n=$('#gName').value.trim(),p=$('#gPhone').value.r
 if(n.length<2){err.textContent='Please enter your name.';return}
 if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Please enter a valid 10-digit mobile number.';return}
 api({api:'login',name:n,phone:p,room:ROOM,k:KEY}).then(()=>gSave(n,p,'',1)).catch(e=>{err.textContent=e.message||'Could not continue. Please try again.'})};
+// ===== OFFER (dev): show the offer the server gave this guest =====
+const OFF_BEST=/^T\d/i.test(ROOM)?20:10; // teaser only ("up to"); real % always from the server
+function offLbl(l){return l==='Staying guest'?'OTA booking':(l||'')}
+function offGet(){const g=getGuest();return g&&g.room===ROOM?g:null}
+function offPct(){const g=offGet();return g&&Number(g.pct)>0?Number(g.pct):0}
+function offSet(pct,label){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');if(!g||g.room!==ROOM)return;g.pct=Number(pct)||0;g.label=label||'';localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}offStrip()}
+function offPrice(p){const k=offPct();return k?'<span class="offp"><s>'+rs(p)+'</s><b>'+rs(Math.round(p*(100-k)/100))+'</b></span>':rs(p)}
+function offStrip(){const el=document.getElementById('offStrip');if(!el)return;const g=offGet(),k=offPct();
+ if(k){el.className='offstrip';el.innerHTML='<span class="ic">'+k+'%</span><div><b>'+k+'% off unlocked</b><br>Comes off at checkout'+(g.label?' · '+esc(offLbl(g.label)):'')+'</div>';el.hidden=false;return}
+ if(g&&g.skip&&typeof DISC!=='undefined'&&DISC){el.className='offstrip lock';el.innerHTML='<span class="ic">🔒</span><div><b>Up to '+OFF_BEST+'% off food</b><br>Verify your number to unlock it</div><button type="button" id="offUnlock">Verify</button>';el.hidden=false;
+  document.getElementById('offUnlock').onclick=()=>{try{localStorage.removeItem(GKEY)}catch(e){}location.reload()};return}
+ el.hidden=true}
+function offBar(t){const k=offPct(),s=$('#cbS');if(k&&t&&s){const save=Math.round(t*k/100);if(save>0)s.textContent+=' · you save ~'+rs(save)}offStrip()}
+function offBill(q){if(q&&q.discPct!==undefined)offSet(q.discPct,q.discLabel);let h='';
+ if(q&&q.disc>0)h+='<div class="offsaved">🎉 You saved '+rs2(q.disc)+' on this order</div>';
+ const l=q&&q.discLabel||'';if(l==='Staying guest'||(!(q&&q.disc>0)&&!/^T\d/i.test(ROOM)&&gTok()))h+='<div class="offup"><b>Book direct next time</b> on our website and get <b>'+OFF_BEST+'% off</b> food.</div>';
+ return h}
+function offMaybe(){if(!document.body.classList.contains('gx-menu'))return;const g=offGet();if(!g||!offPct()||g.popped)return;
+ try{g.popped=1;localStorage.setItem(GKEY,JSON.stringify(g))}catch(e){}offPop()}
+function offPop(){const g=offGet(),k=offPct();if(!g||!k)return;const T=/^T\d/i.test(ROOM);
+ const till=!T&&g.exp&&g.exp-Date.now()>26*3600e3?'Till <b>'+new Date(g.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</b>':'<b>Today</b>';
+ const lb=offLbl(g.label),lbH=/^Booked on /.test(lb)?'Booked on <b>'+esc(lb.slice(10))+'</b>':'<b>'+esc(lb)+'</b>';
+ const d=document.createElement('div');d.id='offPop';d.setAttribute('role','dialog');d.setAttribute('aria-label','Offer unlocked');
+ d.innerHTML='<div class="card"><h2>Welcome'+(g.name?', '+esc(String(g.name).split(' ')[0]):'')+'</h2><p class="sub">Your number is verified. A treat for you:</p>'+
+  '<div class="offtk"><div class="k">OFFER UNLOCKED</div><div class="big">'+k+'<i>% OFF</i></div><div class="s">on all food &amp; drinks'+(T?' at this table':' during your stay')+'</div><div class="cut"></div><div class="f"><span>'+lbH+'</span><span>'+till+'</span></div></div>'+
+  '<button class="go" type="button">Start ordering →</button></div>';
+ document.body.appendChild(d);const close=()=>d.remove();d.querySelector('.go').onclick=close;d.onclick=e=>{if(e.target===d)close()}}
 function toastMsg(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1f7a4d;color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-weight:600';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
 if(!getGuest())$('#login').style.display='flex';
 
@@ -554,7 +617,7 @@ function reveal(x,y,mid,done){if(!motionOK){mid();done&&done();return}
  setTimeout(()=>RV.classList.add('go'),140);setTimeout(()=>{mid();RV.classList.add('out')},760);setTimeout(()=>{RV.className='';done&&done()},1200)}
 function fromEl(el,mid,done){const r=el.getBoundingClientRect();reveal(r.left+r.width/2,r.top+r.height/2,mid,done)}
 function showServices(){document.body.classList.remove('gx-menu');SVC.hidden=false;SVC.scrollTop=0;tick()}
-function showMenu(){SVC.hidden=true;document.body.classList.add('gx-menu');window.scrollTo(0,0)}
+function showMenu(){SVC.hidden=true;document.body.classList.add('gx-menu');window.scrollTo(0,0);offMaybe()}
 /* after login (OTP, skip, or old login): live gSave hides #login -> open services with motion */
 const liveSave=gSave;gSave=function(){const b=q('#gGo');b.classList.add('gx-on');liveSave.apply(this,arguments);LG.style.display='flex';fromEl(b,()=>{LG.style.display='none';TABLE?showMenu():showServices()},()=>b.classList.remove('gx-on'))};
 /* Welcome back (saved login on this phone, same qrGuest key as before) */
@@ -592,7 +655,7 @@ window.addEventListener('pageshow',()=>{qa('.gx-opt.on').forEach(a=>a.classList.
 if(TABLE){q('#gxBack').style.display='none';qa('.gx-inside').forEach(e=>e.style.display='none')}
 if(TXN||!ROOM||TABLE){document.body.classList.add('gx-menu');SVC.hidden=true;if(!ROOM)q('#gxBack').style.display='none';if(TABLE&&!TXN&&getGuest()&&wb())LG.style.display='flex';return}
 SVC.hidden=false;
-if(getGuest()){if(wb())LG.style.display='flex'}gxStay();
+if(getGuest()){if(wb())LG.style.display='flex'}gxStay();offStrip();
 })();
 </script>
 </body></html>
