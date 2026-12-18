@@ -449,22 +449,22 @@ $('#dn').onclick=()=>{clearInterval(window.__ck);clearTimeout(pollTimer);done()}
 const tick=()=>{if(arrivesAt && stage===2 && Date.now()>=arrivesAt) showStage(3);const t=document.getElementById('ckT');if(!t)return clearInterval(window.__ck);const left=Math.max(0,T-(Date.now()-t0)),s=Math.ceil(left/1e3);
 t.textContent=left?String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):'Any moment now';
 document.getElementById('ckRing').setAttribute('stroke-dashoffset',Math.round(653*left/T))};tick();window.__ck=setInterval(tick,1000)}
-function payResult(){if(!TXN||!ROOM)return;$('#sheet').style.display='flex';
-$('#box').innerHTML='<div class="res">'+ic('spin')+'<h3>Confirming your payment…</h3><p class="note">Please do not close this page.</p></div>';
+function payResult(){if(!TXN||!ROOM)return;const early=!!window.__payEarly;$('#sheet').style.display='flex';
+if(!early)$('#box').innerHTML='<div class="res">'+ic('spin')+'<h3>Confirming your payment…</h3><p class="note">Please do not close this page.</p></div>';
 let n=0;const toMenu=()=>{clearTimeout(window.__back);closeCart();try{history.replaceState(null,'',location.pathname+'?room='+encodeURIComponent(ROOM)+(KEY?'&k='+encodeURIComponent(KEY):''))}catch(e){}};
 const show=(icon,title,body,auto,again)=>{$('#box').innerHTML='<div class="res">'+ic(icon)+'<h3>'+title+'</h3><p>'+body+'</p>'+(auto?'<p class="note">Going back to the menu…</p>':'')+(again?'<button class="btn" id="again">Try again</button>':'')+'<button class="btn'+(again?' ghost':'')+'" id="dn">Back to menu</button>'+(again?'<p class="note">Need help? Dial 9 for reception</p>':'')+'</div>';$('#dn').onclick=toMenu;if(again)$('#again').onclick=()=>{toMenu();openCart()};if(auto)window.__back=setTimeout(toMenu,4000)};
 const saved=()=>{try{const c=JSON.parse(localStorage.getItem('qrCart')||'null');return c&&c.room===ROOM&&c.txn===TXN?c:null}catch(e){return null}};
 const refill=()=>{const c=saved();if(!c)return;for(const k in cart)delete cart[k];c.items.forEach(x=>{const it=all.find(i=>i.name===x.name);if(it)cart[it.id]={name:it.name,price:it.price,qty:x.qty}});render()};
 const forget=()=>{try{localStorage.removeItem('qrCart')}catch(e){}};
 const chk=()=>api({api:'payStatus',room:ROOM,k:KEY,txnid:TXN}).then(j=>{
-if(j.status==='ORDERED'){forget();for(const k in cart)delete cart[k];render();return cookScreen(j.orderNo,'Paid '+rs2(j.total)+' (incl. GST)',toMenu,true)}
+if(j.status==='ORDERED'){forget();for(const k in cart)delete cart[k];render();if(early)return;return cookScreen(j.orderNo,'Paid '+rs2(j.total)+' (incl. GST)',toMenu,true)}
 if(j.status==='CHECK MANUALLY'){forget();return show('wait','Payment received','Our team will confirm your order shortly. If you do not hear back in 10 minutes, please call reception.',true)}
 const why=j.reason?'<br><b>Reason:</b> '+esc(j.reason):'';
 if(j.status==='FAILED'){refill();forget();return show('bad','Payment not completed','Your order was NOT sent to the kitchen.'+why+'<br><span class="note">If money was deducted, your bank returns it automatically. Your items are still in the cart.</span>',true,true)}
 if(j.status==='EXPIRED'){refill();forget();return show('bad','Payment not completed','Your order was NOT sent to the kitchen.'+why+'<br><span class="note">Your items are still in the cart.</span>',true,true)}
 if(++n<40)return new Promise(z=>setTimeout(z,3000)).then(chk);
 show('wait','Still confirming','Your payment is still being confirmed. Please call reception if your order does not arrive.')})
-.catch(e=>show('wait','Could not check payment',esc(e.message)+'<br>Please call reception if your order does not arrive.'));chk();}
+.catch(e=>early?0:show('wait','Could not check payment',esc(e.message)+'<br>Please call reception if your order does not arrive.'));chk();}
 
 // ---- Guest login (name + phone), once per phone for 24h ----
 const GKEY='qrGuest';
@@ -597,6 +597,10 @@ function kitchenAllowsOrder(){if(!ROOM)return true;if(!kitchenUI())return false;
 let kitchenTimer;
 function syncKitchenScreen(){clearTimeout(kitchenTimer);const open=kitchenUI();kitchenTimer=setTimeout(syncKitchenScreen,60000-kitchenNow()%60000);return open}
 if(ROOM){syncKitchenScreen();document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncKitchenScreen()});window.addEventListener('pageshow',syncKitchenScreen)}
+/* FAST PAY: back from PayU with a confirmed order -> show "Order confirmed" now; payResult still checks the server */
+const PAY_ON=String(QS.get('on')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,30),PAY_AMT=Number(QS.get('amt'))||0;
+if(TXN&&ROOM&&QS.get('st')==='ORDERED'&&PAY_ON){window.__payEarly=1;$('#sheet').style.display='flex';try{localStorage.removeItem('qrCart')}catch(e){}
+ cookScreen(PAY_ON,PAY_AMT?'Paid '+rs2(PAY_AMT)+' (incl. GST)':'Payment successful',()=>{closeCart();try{history.replaceState(null,'',location.pathname+'?room='+encodeURIComponent(ROOM)+(KEY?'&k='+encodeURIComponent(KEY):''))}catch(e){}},true)}
 const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;kitchenServerTime=Number(j.kitchen&&j.kitchen.serverNow)||0;kitchenReceivedAt=performance.now();kitchenReady=!!j.kitchen;if(!syncKitchenScreen()||kitchenMinute()>=kitchenOrderCutoff)return;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
 try{const c=JSON.parse(localStorage.getItem('qrMenuV2')||'null');if(c&&c.m&&Date.now()-c.t<6048e5){const hm=kitchenMinute(),mm=x=>{const[a,b]=String(x).split(':').map(Number);return a*60+b};loadMenu(c.m.map(r=>{if(!r.hours)return r;const w=String(r.hours).split('-');return Object.assign({},r,{open:hm>=mm(w[0])&&hm<mm(w[1])})}));render()}}catch(e){}
 api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{try{localStorage.setItem('qrMenuV2',JSON.stringify({t:Date.now(),m:j.menu}))}catch(e){}loadMenu(j.menu);return payModeP}).then(()=>{render();payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
