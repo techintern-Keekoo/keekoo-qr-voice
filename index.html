@@ -568,7 +568,7 @@ function toastMsg(t){const d=document.createElement('div');d.textContent=t;d.sty
 if(!getGuest())$('#login').style.display='flex';
 
 $('#list').innerHTML='<div class="empty">Loading menu…</div>';
-function loadMenu(rows){const by={};const order=[];(rows||[]).forEach(r=>{if(!r.name||!(r.price>0))return;const c=r.category==='STARTER'&&/pizza$/i.test(r.name.trim())?'PIZZA':r.category||'Other';if(!by[c]){by[c]=[];order.push(c)}by[c].push([r.name,r.price,r.open!==false,r.hours||''])});
+function loadMenu(rows){const by={};const order=[];(rows||[]).forEach(r=>{if(!r.name||!(r.price>0))return;const c=r.category==='STARTER'&&/pizza$/i.test(r.name.trim())?'PIZZA':r.category==='BEV'&&/soup$/i.test(r.name.trim())?'SOUP':r.category||'Other';if(!by[c]){by[c]=[];order.push(c)}by[c].push([r.name,r.price,r.open!==false,r.hours||''])});
 MENU=order.map(c=>({cat:c,items:by[c]}));buildAll();drawTabs();render();}
 
 // ---- Kitchen hours: use the server clock when available. ----
