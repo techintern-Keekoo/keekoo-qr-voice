@@ -38,6 +38,17 @@ h2{font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:.04em;
 .sheet{position:fixed;inset:0;background:rgba(14,26,43,.55);display:none;z-index:10;align-items:flex-end}
 .sheet .box{background:var(--card);width:100%;max-width:720px;margin:0 auto;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .22s ease-out}
 .sheet .box::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+/* CART FOOTER: total + Pay always visible */
+#sheet[data-checkout] .box{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;max-height:86vh;max-height:86dvh}
+#box.drag{transition:none!important}#box.slide{transition:transform .2s ease-out}
+.chead{flex:none;margin:-10px -18px 0;padding:10px 18px 2px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.chead h3{margin-bottom:6px}
+#sheet[data-checkout] .box::before{flex:none}
+.cscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:0 18px 12px}
+.cfoot{flex:none;margin:0 -18px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 20px rgba(14,26,43,.07)}
+.cfoot .cpay{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:28px;font-weight:600}
+.cfoot .cpay small{color:var(--green);font-size:12.5px;font-weight:600;margin-left:8px}
+.cfoot .cpay b{font-family:var(--serif);font-size:22px;font-variant-numeric:tabular-nums}
+.cfoot .btn{margin:8px 0 6px}.cfoot .note{margin:0}
 @keyframes up{from{transform:translateY(24px);opacity:.6}}
 .box h3{font-family:var(--serif);font-weight:600;font-size:22px;margin:0 0 8px}
 .steps{display:flex;gap:6px;margin:0 0 14px}.steps span{flex:1;font-size:12px;font-weight:700;color:var(--mute);border-top:4px solid var(--line);padding-top:6px}.steps span.on{color:var(--navy);border-color:var(--gold)}
@@ -293,7 +304,7 @@ h+='<div class="item'+(it.open?'':' off')+'" style="--i:'+Math.min(k++,8)+'"><di
 (!it.open?'<button class="add" disabled>ADD</button>':n?'<div class="qty'+(BUMP===it.id?(NEWQ?' new':' bump'):'')+'"><button data-m="'+it.id+'">−</button><span>'+n+'</span><button data-p="'+it.id+'">+</button></div>':'<button class="add" data-p="'+it.id+'">ADD</button>')+'</div>'});});
 $('#list').classList.toggle('enter',enter);$('#list').innerHTML=h||'<div class="empty">No dish found</div>';BUMP='';bar();}
 function change(id,d){const it=all.find(i=>i.id===id);if(!it||(d>0&&(!it.open||(ROOM&&kitchenMinute()>=kitchenOrderCutoff))))return;if(!cart[id])cart[id]={name:it.name,price:it.price,qty:0};
-cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];BUMP=id;NEWQ=d>0&&cart[id]&&cart[id].qty===1;render();if($('#sheet').style.display==='flex')openCart();}
+cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];BUMP=id;NEWQ=d>0&&cart[id]&&cart[id].qty===1;render();if(d>0)billWarm();if($('#sheet').style.display==='flex'){if(PAY&&!totals().c)closeCart();else openCart()}}
 function totals(){let c=0,t=0;for(const k in cart){c+=cart[k].qty;t+=cart[k].qty*cart[k].price}return{c,t}}
 function bar(){const{c,t}=totals();$('#cartbar').style.display=c?'flex':'none';const bn=$('#cbN');if(bn.textContent!==String(c)){bn.textContent=c;bn.classList.remove('bump');void bn.offsetWidth;bn.classList.add('bump')}$('#cbT').textContent=rs(t);$('#cbS').textContent=c+' item'+(c>1?'s':'')+(PAY?' · taxes on next step':'');offBar(t);}
 document.addEventListener('click',e=>{const d=e.target.dataset;if(d.p)change(d.p,1);if(d.m)change(d.m,-1);});
@@ -301,7 +312,19 @@ $('#q').oninput=render;
 function drawTabs(){$('#tabs').innerHTML=MENU.map((c,ci)=>'<button data-t="'+ci+'"'+(ci===CUR?' class="on"':'')+'>'+esc(c.cat)+'</button>').join('');}
 $('#tabs').onclick=e=>{const t=e.target.dataset.t;if(t===undefined)return;CUR=+t;$('#q').value='';render();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===e.target));e.target.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
 window.scrollTo({top:0,behavior:'smooth'})};
-$('#cartbar').onclick=openCart;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeCart()};
+$('#cartbar').onclick=openCart;$('#sheet').onclick=e=>{if(e.target.id==='sheet')slideOut()};
+function slideOut(){const s=$('#sheet'),b=$('#box');if(!s.dataset.checkout){closeCart();return}if(b.dataset.out)return;b.dataset.out='1';b.classList.remove('drag');b.classList.add('slide');b.style.pointerEvents='none';b.style.transform='translateY(100%)';
+setTimeout(()=>{delete b.dataset.out;b.classList.remove('slide');b.style.pointerEvents=b.style.transform='';closeCart()},200)}
+/* SLIDE TO CLOSE: from the title at any time, or from the list when it is already at the top */
+(function(){const b=$('#box');let y0=0,x0=0,t0=0,dy=0,on=0; // on: 0 no, 1 maybe, 2 sliding
+const down=(e,x,y)=>{on=0;if(!$('#sheet').dataset.checkout||b.dataset.out||e.target.closest('textarea,.micb,.cfoot'))return;const sc=e.target.closest('.cscroll');if(sc&&sc.scrollTop>0)return;on=1;x0=x;y0=y;dy=0;t0=performance.now()};
+const move=(e,x,y)=>{if(!on)return;const d=y-y0;if(on===1){if(!d&&x===x0)return;if(d<=0||Math.abs(x-x0)>d||!e.cancelable){on=0;return}if(d<4){e.preventDefault();return}on=2;b.classList.add('drag')}if(e.cancelable)e.preventDefault();dy=Math.max(0,d);b.style.transform='translateY('+dy+'px)'};
+const up=cancel=>{const was=on;on=0;if(was!==2)return;b.classList.remove('drag');if(!cancel&&(dy>90||(dy>30&&dy/(performance.now()-t0)>.5))){slideOut();return}b.classList.add('slide');b.style.transform='';setTimeout(()=>{if(!b.dataset.out)b.classList.remove('slide')},200)};
+b.addEventListener('touchstart',e=>{if(e.touches.length>1){up(true);return}down(e,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+b.addEventListener('touchmove',e=>move(e,e.touches[0].clientX,e.touches[0].clientY),{passive:false});
+b.addEventListener('touchend',()=>up(false));b.addEventListener('touchcancel',()=>up(true));
+b.addEventListener('mousedown',e=>{if(e.button===0&&e.target.closest('.chead'))down(e,e.clientX,e.clientY)});
+addEventListener('mousemove',e=>move(e,e.clientX,e.clientY));addEventListener('mouseup',()=>up(false))})();
 function closeCart(){$('#sheet').style.display='none';delete $('#sheet').dataset.checkout}
 
 // ---- Voice note: tap the mic to start, tap again to stop. Optional. Sent to KDS with the order. ----
@@ -340,21 +363,36 @@ upload=new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.r
 function vVerify(token,e){let n=0;const chk=()=>api({api:'vstatus',token:token}).then(j=>{if(j.saved)return true;if(++n<3)return new Promise(z=>setTimeout(z,1500)).then(chk);throw e});return chk().catch(()=>{throw e})}
 function bindMic(){const b=$('#vRec');if(!b)return;b.addEventListener('click',micTap);b.oncontextmenu=e=>e.preventDefault();vLine();}
 
-function openCart(){if(!kitchenAllowsOrder())return;$('#sheet').dataset.checkout='1';const{c,t}=totals();let h=(PAY?'':steps(1))+'<h3>Your order'+(ROOM?' · '+PLACE:'')+'</h3>';
+function openCart(){if(!kitchenAllowsOrder())return;$('#sheet').dataset.checkout='1';const{c,t}=totals();const was=$('#sheet').style.display==='flex'&&$('#box .cscroll')?$('#box .cscroll').scrollTop:0;let h='<div class="chead">'+(PAY?'':steps(1))+'<h3>Your order'+(ROOM?' · '+PLACE:'')+'</h3></div><div class="cscroll">';
 for(const k in cart){const x=cart[k];h+='<div class="row"><div class="l">'+esc(x.name)+'<div style="color:var(--mute);font-size:12px">'+rs(x.price)+' each</div></div><div class="qty"><button data-m="'+k+'">−</button><span>'+x.qty+'</span><button data-p="'+k+'">+</button></div><div style="min-width:64px;text-align:right;font-weight:600">'+rs(x.qty*x.price)+'</div></div>'}
 const keep=$('#notes')?$('#notes').value:'';
 h+='<div class="row"><span>Total items</span><b>'+c+'</b></div>'+(PAY?'':'<div class="tot"><span>Grand Total</span><span>'+rs(t)+'</span></div>')+
 '<div class="nwrap"><textarea id="notes" rows="2" maxlength="200" placeholder="Cooking notes (less spicy, no onion…)"></textarea>'+
 (CAN_REC?'<button class="micb" id="vRec" aria-label="Tap to start or stop a voice note">'+MIC_SVG+'</button>':'')+'</div><div class="vline" id="vline"></div>'+
-(PAY?'<div class="receipt" id="billBox"><div class="note">Calculating bill…</div></div><div id="offBox"></div><button class="btn" id="place" disabled>Calculating bill…</button><div class="note">UPI · Cards · Netbanking via PayU</div><button class="btn ghost" id="more">Add more items</button><div class="note">Your order goes to the kitchen only after payment.</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button><button class="btn ghost" id="more">Add more items</button><div class="note">Taxes, if any, are added on the final bill</div>');
-$('#box').innerHTML=h;$('#notes').value=keep;$('#sheet').style.display='flex';$('#place').onclick=place;$('#more').onclick=closeCart;bindMic();if(PAY)billLoad();}
-/* ONE-STEP PAY (18 Dec): bill comes from the server in the background; Pay opens PayU directly */
-let BILLSEQ=0,BILLT=0;function billLoad(){const seq=++BILLSEQ;clearTimeout(BILLT);BILLT=setTimeout(()=>{const items=Object.values(cart).map(x=>({name:x.name,qty:x.qty}));if(!items.length)return;
-api({api:'quote',room:ROOM,k:KEY,items:items,token:gTok()}).then(q=>{if(seq!==BILLSEQ||!$('#billBox'))return;const half=q.gstRate/2;
-$('#billBox').innerHTML='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+(q.disc>0?'<div class="row" style="color:#1f7a4d"><span>Discount '+q.discPct+'%'+(q.discLabel?' · '+esc(q.discLabel):'')+'</span><b>−'+rs2(q.disc)+'</b></div>':'')+'<div class="row"><span>CGST '+half+'%</span><span>'+rs2(q.cgst)+'</span></div><div class="row"><span>SGST '+half+'%</span><span>'+rs2(q.sgst)+'</span></div><div class="tot"><span>To pay</span><span>'+rs2(q.total)+'</span></div>';
-$('#offBox').innerHTML=offBill(q);const p=$('#place');p.disabled=false;p.innerHTML=LOCK+'Pay '+rs2(q.total)+' securely'})
-.catch(err=>{if(seq!==BILLSEQ||!$('#billBox'))return;$('#billBox').innerHTML='<div class="note err">'+esc(err.message)+'</div>';const p=$('#place');p.disabled=false;p.textContent='Try again';p.onclick=()=>{p.onclick=place;p.disabled=true;p.textContent='Calculating bill…';billLoad()}})},250)}
-async function place(){if(!kitchenAllowsOrder())return;const b=$('#place');if(!ROOM){b.insertAdjacentHTML('afterend','<div class="note err">Please scan the QR code in your room.</div>');return}
+(PAY?'<div class="receipt" id="billBox"><div class="note">Calculating bill…</div></div><div id="offBox"></div>':'')+'<button class="btn ghost" id="more">Add more items</button><div class="note">'+(PAY?'Your order goes to the kitchen only after payment.':'Taxes, if any, are added on the final bill')+'</div></div>'+
+'<div class="cfoot">'+(PAY?'<div class="cpay"><span>To pay<small id="fSave"></small></span><b id="fTot">…</b></div><div id="fMsg" role="status"></div><button class="btn" id="place" disabled>Calculating bill…</button><div class="note">UPI · Cards · Netbanking via PayU</div>':'<button class="btn" id="place">Place Order · '+rs(t)+'</button>')+'</div>';
+$('#box').innerHTML=h;$('#notes').value=keep;$('#sheet').style.display='flex';$('#place').onclick=place;$('#more').onclick=slideOut;$('#box .cscroll').scrollTop=was;bindMic();if(PAY){const q=billCalc();if(q)billShow(q);billLoad()}}
+/* INSTANT BILL: discount % + GST rate come from the server; the phone does the same paise maths as qrPayPrice_.
+   Every bill is still re-checked with the server in the background, and payStart always charges the server's own amount. */
+let BILLSEQ=0,BILLT=0,RATE=null,RATEP=null,SHOWN=0;
+const billItems=()=>Object.values(cart).map(x=>({name:x.name,qty:x.qty}));
+const rateKey=()=>ROOM+'|'+gTok();
+function billAsk(){const k=rateKey();return api({api:'quote',room:ROOM,k:KEY,items:billItems(),token:gTok()}).then(q=>{const g=Number(q.gstRate);RATE=g>=0?{k:k,pct:Number(q.discPct)||0,label:q.discLabel||'',gst:g}:null;return q})}
+function billWarm(){if(!PAY||RATEP||(RATE&&RATE.k===rateKey()))return;RATEP=billAsk().then(()=>{if($('#fTot')&&$('#sheet').dataset.checkout&&!SHOWN){const q=billCalc();if(q)billShow(q)}}).catch(()=>{}).then(()=>{RATEP=null})}
+function billCalc(){if(!RATE||RATE.k!==rateKey())return null;let f=0;for(const k in cart)f+=Math.round(Number(cart[k].price)*100)*Math.min(20,cart[k].qty);if(!f)return null;
+const d=Math.round(f*RATE.pct/100),h=Math.round((f-d)*RATE.gst/200);return{food:f/100,disc:d/100,cgst:h/100,sgst:h/100,total:(f-d+2*h)/100,gstRate:RATE.gst,discPct:RATE.pct,discLabel:RATE.label}}
+function billShow(q){if(!$('#billBox'))return;const half=q.gstRate/2;SHOWN=Math.round(q.total*100);
+$('#billBox').innerHTML='<div class="row"><span>Food total</span><b>'+rs2(q.food)+'</b></div>'+(q.disc>0?'<div class="row" style="color:#1f7a4d"><span>Discount '+q.discPct+'%'+(q.discLabel?' · '+esc(q.discLabel):'')+'</span><b>−'+rs2(q.disc)+'</b></div>':'')+'<div class="row"><span>CGST '+half+'%</span><span>'+rs2(q.cgst)+'</span></div><div class="row"><span>SGST '+half+'%</span><span>'+rs2(q.sgst)+'</span></div>';
+$('#fTot').textContent=rs2(q.total);$('#fSave').textContent=q.disc>0?'You save '+rs2(q.disc):'';$('#offBox').innerHTML=offBill(q);
+const p=$('#place');p.onclick=place;p.disabled=false;p.innerHTML=LOCK+'Pay '+rs2(q.total)+' securely'}
+function billMsg(t){const m=$('#fMsg');if(m)m.innerHTML=t?'<div class="note err">'+esc(t)+'</div>':''}
+function billLoad(){const seq=++BILLSEQ;SHOWN=billCalc()?SHOWN:0;clearTimeout(BILLT);BILLT=setTimeout(()=>{if(!billItems().length)return;
+billAsk().then(q=>{if(seq!==BILLSEQ||!$('#billBox'))return;
+let moved=false;(q.lines||[]).forEach(l=>{for(const k in cart)if(cart[k].name===l.name&&cart[k].price!==l.price){cart[k].price=l.price;moved=true}});
+if(moved){render();openCart();billMsg('Menu price updated. Please check the new total.');return}
+if(Math.round(q.total*100)!==SHOWN)billShow(q)})
+.catch(err=>{if(seq!==BILLSEQ||!$('#billBox'))return;SHOWN=0;billMsg(err.message);$('#fTot').textContent='…';$('#fSave').textContent='';const p=$('#place');p.disabled=false;p.textContent='Try again';p.onclick=()=>{p.onclick=place;p.disabled=true;p.textContent='Calculating bill…';billMsg('');billLoad()}})},250)}
+async function place(){if(!kitchenAllowsOrder())return;const b=$('#place');if(PAY){BILLSEQ++;clearTimeout(BILLT);billMsg('')}if(!ROOM){b.insertAdjacentHTML('afterend','<div class="note err">Please scan the QR code in your room.</div>');return}
 if(V.state==='rec'){b.disabled=true;b.textContent='Saving voice note…';await new Promise(ok=>{afterStop=ok;setTimeout(()=>{if(afterStop===ok){afterStop=null;ok()}},8000);recStop()});b.disabled=false}
 const items=Object.values(cart).map(x=>({name:x.name,qty:x.qty}));const notes=$('#notes').value;const{t}=totals();
 b.disabled=true;b.textContent=PAY?'Opening secure payment…':'Placing order…';
@@ -383,6 +421,8 @@ $('#box').innerHTML=h;$('#back').onclick=openCart;
 $('#payBtn').onclick=()=>goPay($('#payBtn'),items,notes,voice);}
 function goPay(b,items,notes,voice){if(!kitchenAllowsOrder())return;const g=getGuest()||{};b.disabled=true;b.textContent='Opening secure payment…';
 api({api:'payStart',room:ROOM,k:KEY,items:items,notes:notes,voice:voice,name:g.name||'',phone:g.phone||'',token:gTok()},0).then(j=>{
+if(!b.isConnected||!$('#sheet').dataset.checkout)return; // cart changed or closed while waiting
+if($('#fTot')&&Math.round(Number(j.total)*100)!==SHOWN){RATE=null;SHOWN=0;b.textContent='Calculating bill…';$('#fTot').textContent='…';$('#fSave').textContent='';billMsg('Your bill was updated. Please check the new total and tap Pay again.');billLoad();return}
 if(!kitchenAllowsOrder())return;
 if(!/^https:\/\/(secure|test)\.payu\.in\/_payment$/.test(j.action))throw new Error('Payment setup error. Please call reception.');
 try{localStorage.setItem('qrCart',JSON.stringify({room:ROOM,txn:j.txnid,items:Object.values(cart).map(x=>({name:x.name,qty:x.qty}))}))}catch(e){} // refill the cart if payment fails
@@ -551,7 +591,7 @@ function offStrip(){const el=document.getElementById('offStrip');if(!el)return;c
  el.hidden=true}
 function offBar(t){const k=offPct(),s=$('#cbS');if(k&&t&&s){const save=Math.round(t*k/100);if(save>0)s.textContent+=' · you save ~'+rs(save)}offStrip()}
 function offBill(q){if(q&&q.discPct!==undefined)offSet(q.discPct,q.discLabel);let h='';
- if(q&&q.disc>0)h+='<div class="offsaved">🎉 You saved '+rs2(q.disc)+' on this order</div>';
+ /* saving is shown next to the total */
  const l=q&&q.discLabel||'';if(l==='Staying guest'||(!(q&&q.disc>0)&&!/^T\d/i.test(ROOM)&&gTok()))h+='<div class="offup"><b>Book direct next time</b> on our website and get <b>'+OFF_BEST+'% off</b> food.</div>';
  return h}
 function offMaybe(){if(!document.body.classList.contains('gx-menu'))return;const g=offGet();if(!g||!offPct()||g.popped)return;
