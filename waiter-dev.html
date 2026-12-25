@@ -176,7 +176,7 @@ let LAST='',BACK=null,NX=0,NK='';const FRAME=/frame/.test(location.search);let W
 function sheetHtml(){const t=tb(S.sheet);return t?(S.mode==='order'?vOrder(t):S.mode==='review'?vReview(t):vTable(t)):{room:vRoom,qr:()=>S.scan&&vQr(),more:vMore,rsv:vRsv,seva:vSeva}[S.sheet]?.()||''}
 function draw(){const a=document.activeElement,id=a&&a.id,sel=id&&a.selectionStart,fk=a&&a.dataset&&a.dataset.a?[a.dataset.a,a.dataset.v,a.dataset.n]:null,sc=$('#sb')?$('#sb').scrollTop:0,h=sheetHtml(),key=h?S.sheet+S.mode:'',was=LAST,dt=e=>[...document.querySelectorAll(e+' details')],om=draw.tab===S.tab?dt('#main').map(d=>d.open):[],os=h&&key===was?dt('#sheet').map(d=>d.open):[];draw.tab=S.tab;
  const n=D.tables.map(t=>[t.id,need(t)[0]]),old=draw.st||{};
- $('#hd').innerHTML='<div class="g"><h1>'+TABS[S.tab]+'</h1><p>'+esc(ME.n)+(ME.d?', '+ME.d:'')+(API?', test link':'')+'</p></div><button type="button" class="sv" data-a="seva">Free Seva</button><button type="button" class="ib" data-a="more" aria-label="More">'+ic('more')+'</button>';
+ $('#hd').innerHTML='<div class="g"><h1>'+TABS[S.tab]+'</h1><p>'+esc(ME.n)+(ME.d?', '+ME.d:'')+(API?', test':'')+'</p></div><button type="button" class="sv" data-a="seva">Free Seva</button><button type="button" class="ib" data-a="more" aria-label="More">'+ic('more')+'</button>';
  $('#net').hidden=S.net;$('#main').innerHTML={tables:vTables,scan:vScan,rooms:vRooms}[S.tab]();$('#gate').hidden=S.on;
  nav();
  const sh=$('#sheet');document.body.classList.toggle('op',!!h);$('#shade').hidden=sh.hidden=!h;sh.innerHTML=h;
