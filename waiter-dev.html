@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Waiter: MAP test</title><script>(function(){var U='https://script.google.com/macros/s/AKfycbxY2pJLqr6x6IyWwFZPOtBlNIEQ-lcaUu5DJfTJ5zB6P4PaWTkqhR69x1NytJOLtGUK7g/exec';function R(ok,bad){return new Proxy({},{get:function(_,k){return k==='withSuccessHandler'?function(f){return R(f,bad)}:k==='withFailureHandler'?function(f){return R(ok,f)}:function(){fetch(U,{method:'POST',body:JSON.stringify({api:'plan',fn:k,args:[].slice.call(arguments)})}).then(function(r){return r.json()},function(){throw new Error('No internet. Please try again.')}).then(function(j){if(!j.ok)throw new Error(j.error||'Please try again.');return j.r}).then(function(r){ok&&ok(r)},function(e){bad?bad(e):console.error(e)})}}})}window.google={script:{run:R()}}})()</script>
+<style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+    header { background: #1f3864; color: #fff; padding: 14px 16px; font-size: 18px; font-weight: 700; }
+    .wrap { padding: 12px; max-width: 480px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card h3 { margin: 0 0 10px; font-size: 14px; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+    .floor { display: flex; flex-wrap: wrap; gap: 6px; }
+    .floor span { padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #eee; }
+    .floor span.free { background: #c6efce; color: #006100; }
+    .floor span.occ { background: #ffc7ce; color: #9c0006; }
+    select, input, button { font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; width: 100%; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .row .dish { flex: 3; }
+    .row input.qty { flex: 1; text-align: center; }
+    .row button.rm { flex: 0 0 40px; background: #f4f4f4; border: 1px solid #ccc; color: #900; font-weight: 700; }
+    .addline { background: #eef2ff; color: #1f3864; border: 1px dashed #9aa8d0; font-weight: 600; margin-top: 4px; }
+    .send { background: #2e7d32; color: #fff; font-weight: 700; font-size: 18px; margin-top: 10px; border: none; }
+    .send:disabled { background: #999; }
+    .modal-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000; padding:16px; }
+    .modal-box { max-width:400px; width:100%; }
+    .status { margin-top: 10px; font-size: 14px; padding: 10px; border-radius: 8px; }
+    .status.ok { background: #c6efce; color: #006100; }
+    .status.err { background: #ffc7ce; color: #9c0006; }
+    .ready-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .ready-item:last-child { border-bottom: none; }
+    .ready-item .info { font-size: 14px; }
+    .ready-item .info b { display: block; }
+    .ready-item button { width: auto; padding: 8px 14px; background: #1f3864; color: #fff; border: none; font-size: 13px; }
+    .empty { color: #999; font-size: 14px; font-style: italic; }
+    .table-picker { font-weight: 700; font-size: 16px; }
+.sevaonly { display: none; }
+body.seva .sevaonly { display: block; }
+body.seva header { background: #2e7d32; }
+body.seva .wrap > .card:not(.sevaonly):not(:has(#ready)), body.seva #qrFloor { display: none !important; }
+  .tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#dcfce7;color:#166534}.tst{background:#fff7e0;color:#7a5200;text-align:center;font-size:13px;font-weight:600;padding:8px}.who{display:flex;gap:8px;margin-top:8px;justify-content:center}.who button{width:auto;min-height:44px;font-size:14px;background:#fff;color:#1f3864}.who [aria-pressed=true]{background:#1f3864;color:#fff}.ready-item button{min-height:44px;flex:none}
+  </style>
+</head><body>
+<div class="tst">MAP TEST: test orders only<div class="who"><button type="button" data-w="Waiter-1">Waiter-1</button><button type="button" data-w="Waiter-2">Waiter-2</button></div></div>
+<header>🚶 <span id="name"></span>: My Orders<div id="duty" style="font-size:13px;font-weight:400;margin-top:2px"></div></header>
+<div class="wrap"><div id="msg" class="status err" role="alert" hidden style="margin-bottom:10px"></div>
+<!-- MEAL PLAN: scan the guest's QR (MapPlan.gs). Printed only while the meal plan is on. -->
+<section class="card" id="scanCard" style="border:1px solid #b8dac8;border-top:3px solid #2e7d32"><h3 style="color:#1f3864;text-transform:none;font-size:18px;letter-spacing:0">Meal plan QR</h3><div style="font-size:14px;color:#555;margin:0 0 10px">Guest shows a QR on the phone? Scan it to send the order.</div>
+<a id="scanGo" target="_top" aria-disabled="true" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:8px;background:#2e7d32;color:#fff;font-weight:700;font-size:18px;text-decoration:none;opacity:.55"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg><span>Getting ready…</span></a><div id="scanWait"></div></section>
+<section class="card" id="scanRooms" aria-live="off"><h3 style="color:#1f3864;text-transform:none;font-size:18px;letter-spacing:0">Meal plan rooms</h3><div class="srTabs"><button type="button" data-meal="breakfast">Breakfast</button><button type="button" data-meal="dinner">Dinner</button></div><div id="srBody"><div class="srNote">Loading rooms…</div></div></section>
+<style>
+#scanRooms button{width:auto;margin:0;font:inherit;cursor:pointer}.srTabs{display:flex;gap:8px;margin:0 0 10px}#scanRooms .srTabs button{flex:1;min-height:44px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#1f3864;font-weight:700}#scanRooms .srTabs button[aria-pressed=true]{background:#1f3864;color:#fff;border-color:#1f3864}
+.srSum{display:flex;gap:8px;margin-bottom:10px}.srSum div{flex:1;text-align:center;background:#eef2ff;border-radius:8px;padding:8px 4px;font-size:13px;color:#444}.srSum b{display:block;font-size:22px;color:#1f3864}.srSum .d{background:#c6efce;color:#006100}.srSum .d b{color:#006100}.srSum .l{background:#fff8e6;color:#6b4a00}.srSum .l b{color:#6b4a00}
+#scanRooms .srRow{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #eee;border-radius:0;padding:11px 2px;color:#222;font-weight:400}.srTop{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:16px}.srTag{font-size:12px;font-weight:700;color:#555;margin-left:6px}
+.srPill{flex:none;font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px;background:#eee;color:#444}.srPill.p{background:#fff1c9;color:#6b4a00}.srPill.a{background:#c6efce;color:#006100}
+.srBar{height:6px;border-radius:4px;background:#e6e8ec;margin-top:8px;overflow:hidden}.srBar i{display:block;height:100%;background:#2e7d32}.srSub{font-size:13px;color:#555;margin-top:6px}.srMore{font-size:14px;color:#333;background:#f6f7f9;border-radius:8px;padding:10px;margin:0 0 10px;line-height:1.55}.srNote{font-size:14px;color:#666;padding:6px 0}
+</style>
+<script>
+(function () {
+  var a = document.getElementById('scanGo'), W = document.getElementById('scanWait'), who = null, at = 0;
+  function me() { try { return WAITER; } catch (e) { return ''; } }   // set by the waiter page
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function link() {
+    var w = me(); if (!w || (w === who && Date.now() - at < 216e5)) return;
+    who = w; at = Date.now();
+    google.script.run.withSuccessHandler(function (u) { if (w !== me()) return; a.href = u; a.removeAttribute('aria-disabled'); a.style.opacity = 1; a.lastElementChild.textContent = 'Scan guest QR'; })
+      .withFailureHandler(function (e) { who = null; a.lastElementChild.textContent = String(e.message || e).slice(0, 80); }).planScanLink(w);
+  }
+  function wait() {
+    if (document.hidden) return;
+    google.script.run.withSuccessHandler(function (l) {
+      W.innerHTML = l.length ? '<div style="margin-top:10px;background:#fff8e6;border:1px solid #f0c36d;border-radius:8px;padding:10px"><b>Paid, waiting for scan</b>' + l.map(function (x) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0"><span>' + esc(x.place) + ', ' + x.min + ' min</span><b>₹' + Number(x.paid).toFixed(2) + '</b></div>'; }).join('') + '</div>' : '';
+    }).withFailureHandler(function () {}).planScanWaiting();
+  }
+  /* every checked-in MAP / CP room: scanned and remaining */
+  var R = document.getElementById('scanRooms'), B = document.getElementById('srBody'), meal = '', open = {}, D = null, ask = 0;
+  function ppl(n) { return n + (n === 1 ? ' person' : ' people'); }
+  function list(l) { return l.map(function (x) { return esc(x.n) + ' × ' + x.q; }).join(', '); }
+  function paint() {
+    var d = D; if (!d) return;
+    [].forEach.call(R.querySelectorAll('[data-meal]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-meal') === (meal || d.meal)); });
+    var focus = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-r');
+    B.innerHTML = (d.rooms.length ? '<div class="srSum"><div>Total people<b>' + d.all + '</b></div><div class="d">Scanned<b>' + d.done + '</b></div><div class="l">Remaining<b>' + d.left + '</b></div></div>' : '<div class="srNote">No checked-in room has this meal in the plan today.</div>') +
+      d.rooms.map(function (x) {
+        var k = x.room + x.plan + (x.test ? 'T' : ''), st = !x.done ? ['', 'Not scanned'] : x.left ? ['p', x.left + ' remaining'] : ['a', 'All scanned'];
+        return '<button type="button" class="srRow" data-r="' + esc(k) + '" aria-expanded="' + !!open[k] + '"><span class="srTop"><span><b>Room ' + esc(x.room) + '</b><span class="srTag">' + esc(x.plan) + (x.test ? ' · TEST' : '') + '</span></span><span class="srPill ' + st[0] + '">' + st[1] + '</span></span><div class="srBar"><i style="width:' + (x.all ? Math.round(x.done / x.all * 100) : 0) + '%"></i></div><div class="srSub">' + x.done + ' of ' + ppl(x.all) + ' scanned' + (x.wait ? ' · <b>QR waiting for scan</b>' : '') + '</div></button>' +
+          (open[k] ? '<div class="srMore">' + (x.ch ? x.ad + (x.ad === 1 ? ' adult + ' : ' adults + ') + x.ch + (x.ch === 1 ? ' child' : ' children') + '<br>' : '') + (x.scans.length ? x.scans.map(function (s) { return '<b>' + esc(s.at) + '</b> ' + esc(s.table) + ', ' + esc(s.w) + ', ' + ppl(s.n); }).join('<br>') + '<br>' : 'No QR scanned yet.<br>') + (x.food.length ? '<b>Sent:</b> ' + list(x.food) + '<br>' : '') + (x.rest.length ? '<b>Free still left:</b> ' + x.rest.map(function (i) { return esc(i.n) + ' ' + i.q + ' of ' + i.of; }).join(', ') : '') + '</div>' : '');
+      }).join('') + (d.blank.length ? '<div class="srNote">Meal plan is empty in Guest Journey for room ' + esc(d.blank.join(', ')) + '. Please ask reception.</div>' : '');
+    if (focus) [].forEach.call(B.querySelectorAll('[data-r]'), function (b) { if (b.getAttribute('data-r') === focus) b.focus({ preventScroll: true }); });
+  }
+  function rooms() {
+    if (document.hidden) return;
+    var n = ++ask;
+    google.script.run.withSuccessHandler(function (d) { if (n !== ask) return; if (!d) { R.hidden = true; return; } D = d; paint(); })
+      .withFailureHandler(function () { if (n === ask && !D) B.innerHTML = '<div class="srNote">Rooms did not load. Trying again…</div>'; }).planScanRooms(meal);
+  }
+  R.onclick = function (e) {
+    var m = e.target.closest('[data-meal]'), r = e.target.closest('[data-r]');
+    if (m) { meal = m.getAttribute('data-meal'); D = { meal: meal, rooms: [], blank: [] }; paint(); B.innerHTML = '<div class="srNote">Loading rooms…</div>'; D = null; rooms(); }
+    if (r) { var k = r.getAttribute('data-r'); open[k] = !open[k]; paint(); }
+  };
+  setTimeout(function () { R.parentNode.appendChild(R); }, 0);   // below Ready to serve, so ready food stays on top
+  setTimeout(rooms, 600); setInterval(rooms, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { wait(); rooms(); } });
+  link(); setInterval(link, 2000); setTimeout(wait, 1500); setInterval(wait, 20000);
+})();
+</script>
+<!-- /MEAL PLAN -->
+<section class="card" id="myPlates" hidden style="border:1px solid #c7d2fe;border-top:3px solid #4338ca"><h3 style="color:#312e81;text-transform:none;font-size:16px">🍽 My orders · Plates</h3><div style="font-size:13px;color:#555;margin:0 0 8px">Put plates on the kitchen desk, then tap.</div><div id="myPlatesList"></div></section>
+<div class="card"><h3>Ready to Serve</h3><div id="ready">Loading…</div></div></div>
+<!-- ===== SOUND ALERTS (one-tap unlock, same tab) ===== -->
+<div id="sndGate" style="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,Arial,sans-serif;text-align:center;padding:16px">
+  <button id="sndBtn" style="font-size:24px;font-weight:700;padding:22px 34px;border:0;border-radius:16px;background:#22c55e;color:#fff;cursor:pointer;width:auto;max-width:90vw;flex:none">&#128276; Tap to start &middot; sound ON</button>
+  <div style="color:#cbd5e1;font-size:14px">You will hear a beep when food is ready. Keep this page open.</div>
+</div>
+<script>
+/* Sound alerts. Browsers block audio until one tap on the page; that tap unlocks
+   a Web Audio context for the rest of the session. Tones are generated in code (no files).
+   If audio ever gets suspended, the overlay comes back so staff know to tap again. */
+(function () {
+  var AC = null, gate = document.getElementById('sndGate');
+  document.body.appendChild(gate); /* escape any hidden/unbalanced parent so overlay is visible */
+  function ok() { return !!AC && AC.state === 'running'; }
+  function show(v) { gate.style.display = v ? 'flex' : 'none'; }
+  function tone(f, d, at, vol) {
+    var t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  function wake() { if (AC) AC.resume().then(function () { show(!ok()); }, function () { show(true); }); }
+  document.getElementById('sndBtn').addEventListener('click', function () {
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {} /* test buzz on unlock tap */
+    AC.resume().then(function () { if (ok()) { show(false); tone(660, 0.15, 0, 0.3); } });
+  });
+  window.sndAlert_ = function (kind) {
+    /* Vibration (Android Chrome/Edge): fire first, even if audio is locked. */
+    /* vibration is handled by the Picked loop (5 s buzz, 8 s gap) */
+    if (!ok()) { show(true); wake(); return; }
+    var f = kind === 'topup' ? 520 : 880;
+    for (var i = 0; i < 3; i++) tone(f, 0.25, i * 0.4, 0.5);
+  };
+  setInterval(function () { if (!AC) return; if (!ok()) { wake(); return; } tone(40, 0.05, 0, 0.0001); }, 25000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+})();
+
+/* Waiter: beep when a dish becomes Ready that was not ready on the previous poll. O(1) Set lookup per dish.
+   Same dish twice on one table is told apart by a running count. First load primes silently. */
+var W_SND = { seen: null, done: {} };
+function wAlertReady_(rows) {
+  try {
+    var prev = W_SND.seen, next = new Set(), cnt = {}, n = 0;
+    (rows || []).forEach(function (r) {
+      if (r.picked) return; /* 6 Oct: never beep for a picked dish */
+      var k = r.row + '|' + r.table + '|' + r.dish;
+      if (W_SND.done[k]) return; /* beep only ONCE per dish */
+      if (prev) { W_SND.done[k] = true; n++; } else W_SND.done[k] = true; /* first load primes silently */
+      next.add(k);
+    });
+    W_SND.seen = next;
+    if (n) sndAlert_('ready');
+  } catch (e) { console.error('Waiter sound: ' + e); }
+}
+</script>
+<!-- ===== /SOUND ALERTS ===== -->
+<script>
+var WAITER = 'Waiter-1', W_LAST_READY = [], BUSY = {}, FIRST = true;
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function run(fn, args, ok, bad) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(bad); r[fn].apply(r, args); }
+function msg(t) { var e = document.getElementById('msg'); e.textContent = t || ''; e.hidden = !t; }
+function draw(d) {
+  W_LAST_READY = d.ready;
+  wAlertReady_(d.ready);
+  document.getElementById('duty').textContent = d.duty === 'break' ? 'On break now: orders go to the other waiter' : d.duty === 'leave' ? 'On leave: orders go to the other waiter' : 'On duty';
+  document.getElementById('myPlates').hidden = !d.plates.length;
+  document.getElementById('myPlatesList').innerHTML = d.plates.map(function (o) {
+    var b = BUSY[o.no];
+    return '<div class="ready-item"><div class="info"><b>' + esc(o.table) + ' <span class="tag">' + esc(o.tag) + '</span></b>' + esc(o.dishes.join(', ')) + '<br><small style="color:#666">' + esc(o.no) + ' · ordered ' + esc(o.at) + '</small></div>' +
+      '<button style="background:#4338ca" data-plates="' + esc(o.no) + '"' + (b ? ' disabled>Saving…' : '>🍽 Plates placed') + '</button></div>';
+  }).join('');
+  document.getElementById('ready').innerHTML = d.ready.map(function (r, i) {
+    var b = BUSY[r.row + r.key];
+    return '<div class="ready-item"><div class="info"><b>' + esc(r.dish) + ' ×' + esc(r.qty) + '</b>' + esc(r.table) + ' <span class="tag">' + esc(r.tag) + '</span> · ready ' + esc(r.readyAt) + (r.picked ? ' · picked' : '') + '</div>' +
+      '<button data-tap="' + (r.picked ? 'SERVED' : 'PICKED') + '" data-i="' + i + '"' + (r.picked ? '' : ' style="background:#f59e0b"') + (b ? ' disabled>Saving…' : r.picked ? '>✅ Served' : '>🙋 Picked') + '</button></div>';
+  }).join('') || '<span class="empty">Nothing ready yet</span>';
+}
+var LAST = null, SEQ = 0;
+function load() { var w = WAITER, n = ++SEQ; run('planWaiterBoard', [w], function (d) { if (w !== WAITER || n !== SEQ) return; msg(''); draw(LAST = d); }, function () { if (n === SEQ) msg('No connection, trying again…'); }); }
+function tap(key, fn, args) {
+  if (BUSY[key]) return;
+  BUSY[key] = true; draw(LAST);
+  run(fn, args, function () { delete BUSY[key]; load(); }, function (e) { delete BUSY[key]; load(); setTimeout(function () { msg(String(e.message || e)); }, 1500); });
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return; var d = b.dataset;
+  if (d.plates) tap(d.plates, 'planWaiterPlates', [WAITER, d.plates]);
+  else if (d.tap) { var r = LAST.ready[+d.i]; tap(r.row + r.key, 'planWaiterTap', [WAITER, { row: r.row, key: r.key }, d.tap]); }
+  else if (d.w) { WAITER = d.w; who(); W_SND.seen = null; document.getElementById('ready').textContent = 'Loading…'; load(); }
+});
+function who() { document.getElementById('name').textContent = WAITER; document.querySelectorAll('[data-w]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.w === WAITER); }); }
+/* While any ready dish is not picked: buzz 5 s, pause 8 s, repeat (same as live). */
+(function loop() {
+  if (W_LAST_READY.some(function (r) { return !r.picked; })) { try { if (navigator.vibrate) navigator.vibrate(5000); } catch (e) {} setTimeout(loop, 13000); } else setTimeout(loop, 1000);
+})();
+who(); load(); setInterval(load, 8000);
+</script></body></html>

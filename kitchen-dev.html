@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kitchen: MAP test</title><script>(function(){var U='https://script.google.com/macros/s/AKfycbxY2pJLqr6x6IyWwFZPOtBlNIEQ-lcaUu5DJfTJ5zB6P4PaWTkqhR69x1NytJOLtGUK7g/exec';function R(ok,bad){return new Proxy({},{get:function(_,k){return k==='withSuccessHandler'?function(f){return R(f,bad)}:k==='withFailureHandler'?function(f){return R(ok,f)}:function(){fetch(U,{method:'POST',body:JSON.stringify({api:'plan',fn:k,args:[].slice.call(arguments)})}).then(function(r){return r.json()},function(){throw new Error('No internet. Please try again.')}).then(function(j){if(!j.ok)throw new Error(j.error||'Please try again.');return j.r}).then(function(r){ok&&ok(r)},function(e){bad?bad(e):console.error(e)})}}})}window.google={script:{run:R()}}})()</script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #1b1b1b; color: #eee; }
+    header { background: #000; color: #fff; padding: 14px 16px; font-size: 20px; font-weight: 700; display:flex; justify-content:space-between; align-items:center; }
+    header .count { font-size: 14px; background:#333; padding:4px 10px; border-radius: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 12px; }
+    .ticket { background: #2a2a2a; border-radius: 10px; padding: 12px; border-left: 6px solid #555; }
+    .ticket.new { border-left-color: #d9534f; }
+    .ticket.cooking { border-left-color: #f0ad4e; }
+    .ticket.ready { border-left-color: #5cb85c; }
+    /* TOP UP (re-order on a running table): always first, purple */
+    .ticket.topup { border-left-color: #a855f7; background: #3b2358; box-shadow: 0 0 0 2px #a855f7 inset; }
+    /* Dish groups (28 Sep): Step 5 = light blue, make first; Step 7 = orange, main course */
+.ticket.g5 { background: #d6ecff; color: #0b2540; }
+.ticket.g7 { background: #ffd9b0; color: #3a1f00; }
+.ticket.g5 .top, .ticket.g5 .table, .ticket.g5 .dish, .ticket.g5 .note, .ticket.g5 .waiter { color: #0b2540; }
+.ticket.g7 .top, .ticket.g7 .table, .ticket.g7 .dish, .ticket.g7 .note, .ticket.g7 .waiter { color: #3a1f00; }
+.ticket.g5 .qty { color: #0b5cad; }
+.ticket.g7 .qty { color: #a33f00; }
+.gtag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .3px; padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; color: #fff; }
+.gtag.g5 { background: #0b5cad; }
+.gtag.g7 { background: #c25400; }
+.ticket.topup .top span:last-child { background:#a855f7; color:#fff; padding:2px 8px; border-radius:10px; font-weight:700; }
+    .ticket .top { display:flex; justify-content:space-between; font-size: 12px; color:#aaa; margin-bottom:6px; }
+    .ticket .table { font-size: 22px; font-weight: 800; color:#fff; }
+    .ticket .dish { font-size: 17px; margin: 4px 0; }
+    .ticket .qty { color:#f0ad4e; font-weight:700; }
+    .ticket .note { font-size: 13px; color:#ccc; font-style: italic; }
+.ticket .vbtn { font-style: normal; margin-top: 6px; background:#2e9e5b; color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; font-weight:700; cursor:pointer; }
+    .ticket .waiter { font-size: 12px; color:#888; margin-top:4px; }
+    .ticket .actions { display:flex; gap: 8px; margin-top: 10px; }
+    .ticket button { flex:1; padding: 10px; border-radius: 8px; border:none; font-weight:700; font-size:14px; }
+    .btn-accept { background:#f0ad4e; color:#1b1b1b; }
+    .btn-accept.on { background:#8a6d3b; color:#fff; }
+    .btn-ready { background:#5cb85c; color:#1b1b1b; }
+    .btn-ready.on { background:#3c763d; color:#fff; }
+    /* frozen (already done) and waiting buttons: clearly not tappable */
+    .ticket button:disabled { cursor:not-allowed; }
+    .btn-accept.on, .btn-ready.on { background:#3a3a3a; color:#9ca3af; box-shadow: inset 0 0 0 1px #555; }
+    .btn-ready.wait { background:#2f2f2f; color:#666; }
+    .empty { padding: 40px; text-align:center; color:#666; font-size:18px; }
+        .tabs { display:flex; background:#000; padding:0 16px 10px; gap:8px; }
+            .tabs button { background:#333; color:#ccc; border:none; padding:8px 14px; border-radius:14px; font-size:13px; font-weight:600; }
+                .tabs button.active { background:#f0ad4e; color:#1b1b1b; }
+                    .pagesec { display:none; }
+                        .pagesec.active { display:block; }
+                            table.stock { width:100%; border-collapse:collapse; font-size:14px; }
+                                table.stock th { text-align:left; color:#aaa; font-size:11px; text-transform:uppercase; padding:6px 8px; border-bottom:2px solid #444; }
+                                    table.stock td { padding:8px; border-bottom:1px solid #333; }
+                                        table.stock tr.low td { background:#3f1f1f; }
+                                            .stockbadge { padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; }
+                                                .stockbadge.ok { background:#3c763d; color:#dff0d8; }
+                                                    .stockbadge.low { background:#a94442; color:#f2dede; }
+    /* ===== KDS TABLE VIEW (29 Sep) ===== v2 */
+    body { background:#0f1115; color:#e8eaed; }
+    header { background:#0f1115; border-bottom:1px solid #232733; padding:14px 20px; font-size:20px; letter-spacing:.2px; }
+    header .count { background:#1c2030; color:#cbd5e1; border:1px solid #2a3042; padding:5px 12px; border-radius:999px; font-size:13px; font-weight:600; }
+    .tabs { background:#0f1115; padding:12px 20px 0; gap:8px; }
+    .tabs button { background:#171a21; color:#9aa3b2; border:1px solid #232733; border-radius:999px; padding:8px 16px; }
+    .tabs button.active { background:#e8eaed; color:#0f1115; border-color:#e8eaed; }
+    #kdsBoard { padding:18px 20px 120px; max-width:1400px; margin:0 auto; }
+    .k-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:14px; }
+    .k-tile { --s:#f59e0b; position:relative; text-align:left; background:#171a21; border:1px solid #232733; border-radius:16px; padding:20px 18px 16px; color:#e8eaed; font-family:inherit; cursor:pointer; overflow:hidden; transition:transform .12s ease, border-color .12s ease; }
+    .k-tile:hover { transform:translateY(-2px); border-color:#343a4a; }
+    .k-tile::before { content:''; position:absolute; left:0; top:0; right:0; height:4px; background:var(--s); }
+    .k-tile.s-new { --s:#ef4444; }
+    .k-tile.s-cook { --s:#f59e0b; }
+    .k-tile.s-ready { --s:#22c55e; }
+    .k-tile.is-top { border-color:#a855f7; box-shadow:0 0 0 1px #a855f7, 0 8px 24px rgba(168,85,247,.18); }
+    .k-tile-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .k-tile-name { font-size:34px; font-weight:800; letter-spacing:-.5px; line-height:1; }
+    .k-tile-count { margin-top:10px; font-size:15px; color:#cbd5e1; font-weight:600; }
+    .k-tile-foot { margin-top:14px; display:flex; align-items:center; gap:8px; font-size:13px; color:#9aa3b2; }
+    .k-dot { width:8px; height:8px; border-radius:50%; background:var(--s); flex:none; }
+    .k-tile-foot .k-timer { margin-left:auto; font-size:15px; }
+    .k-pill { font-size:11px; font-weight:800; letter-spacing:.6px; padding:4px 9px; border-radius:999px; }
+    .k-pill-top { background:#a855f7; color:#fff; animation:kPulse 1.4s ease-in-out infinite; }
+    @keyframes kPulse { 50% { opacity:.55; } }
+    .k-empty { text-align:center; padding:90px 20px; color:#9aa3b2; font-size:18px; font-weight:600; }
+    .k-empty-ic { font-size:44px; margin-bottom:10px; }
+    .k-empty-sub { font-size:14px; font-weight:400; margin-top:6px; color:#6b7280; }
+    .k-bar { display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; }
+    .k-back { background:#171a21; color:#e8eaed; border:1px solid #232733; border-radius:12px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .k-bar-title { font-size:34px; font-weight:800; letter-spacing:-.5px; }
+    .k-bar-meta { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+    .k-stat { background:#171a21; border:1px solid #232733; border-radius:999px; padding:6px 12px; font-size:13px; color:#cbd5e1; font-weight:600; }
+    .k-round { background:#13161c; border:1px solid #232733; border-radius:18px; padding:16px; margin-bottom:16px; }
+    .k-round.is-top { border-color:#a855f7; background:linear-gradient(180deg, rgba(168,85,247,.10), #13161c 140px); }
+    .k-round-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .k-round-name { font-size:16px; font-weight:800; }
+    .k-round-meta { margin-left:auto; font-size:12px; color:#8b93a1; font-weight:600; }
+    .k-group + .k-group { margin-top:18px; }
+    .k-group-head { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; letter-spacing:.8px; color:var(--g); margin-bottom:10px; }
+    .k-group-dot { width:10px; height:10px; border-radius:3px; background:var(--g); }
+    .k-group-sub { color:#6b7280; font-weight:600; letter-spacing:0; }
+    .k-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+    .k-card { background:#1b1f27; border:1px solid #262b36; border-top:4px solid var(--a); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:8px; min-height:190px; }
+    .k-card.is-top { box-shadow:inset 0 0 0 1px rgba(192,132,252,.45); }
+    .k-card.st-ready { opacity:.72; }
+    .k-card-head { display:flex; align-items:flex-start; gap:8px; }
+    .k-card-name { font-size:18px; font-weight:700; line-height:1.25; flex:1; }
+    .k-qty { background:var(--a); color:#0f1115; font-weight:800; font-size:14px; padding:2px 9px; border-radius:8px; }
+    .k-card .note { font-size:13px; color:#fcd34d; font-style:italic; }
+    .k-card .vbtn { background:#2e9e5b; color:#fff; border:0; border-radius:8px; padding:6px 10px; font-size:13px; font-weight:700; cursor:pointer; font-style:normal; }
+    .k-card-meta { display:flex; align-items:center; gap:8px; font-size:12px; color:#8b93a1; flex-wrap:wrap; }
+    .k-tag { border:1px solid var(--a); color:var(--a); border-radius:6px; padding:1px 7px; font-weight:700; font-size:11px; letter-spacing:.4px; }
+    .k-card-timer { margin-top:auto; display:flex; align-items:baseline; gap:8px; }
+    .k-timer { font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:26px; font-weight:700; color:#e8eaed; font-variant-numeric:tabular-nums; }
+    .k-timer.idle { color:#4b5563; }
+    .k-timer.done { color:#22c55e; }
+    .k-timer-lbl { font-size:12px; color:#8b93a1; }
+    .k-btn { width:100%; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:800; cursor:pointer; font-family:inherit; }
+    .k-btn-ready { background:#22c55e; color:#052e14; }
+    .k-btn-done { background:#14532d; color:#86efac; cursor:default; }
+    .k-btn-wait { background:#262b36; color:#6b7280; cursor:not-allowed; }
+    .k-acceptbar { position:fixed; left:0; right:0; bottom:0; padding:14px 20px; background:linear-gradient(180deg, rgba(15,17,21,0), #0f1115 35%); z-index:20; }
+    .k-accept { display:block; width:100%; max-width:1360px; margin:0 auto; padding:18px; border:none; border-radius:14px; background:#f59e0b; color:#1a1204; font-size:19px; font-weight:800; letter-spacing:.3px; cursor:pointer; font-family:inherit; box-shadow:0 10px 30px rgba(245,158,11,.25); }
+    .k-accept:disabled { background:#232733; color:#6b7280; box-shadow:none; cursor:default; }
+    @media (max-width:600px) { .k-tile-name, .k-bar-title { font-size:28px; } .k-cards { grid-template-columns:1fr; } }
+    /* ===== KDS TABLE VIEW v3: full-colour dish cards ===== */
+    .k-card { background:var(--a); border:none; color:#0f1115; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+    .k-card.is-top { box-shadow:0 0 0 3px #f5d0fe inset, 0 6px 18px rgba(0,0,0,.35); }
+    .k-card-name { color:#0b0d12; font-weight:800; }
+    .k-qty { background:#0f1115; color:var(--a); }
+    .k-tag { border-color:rgba(15,17,21,.55); color:#0f1115; background:rgba(255,255,255,.35); }
+    .k-card-meta { color:rgba(15,17,21,.78); font-weight:600; }
+    .k-card .note { color:#3b1d00; font-weight:600; }
+    .k-card .k-timer { color:#0f1115; font-size:30px; }
+    .k-card .k-timer.idle { color:rgba(15,17,21,.4); }
+    .k-card .k-timer.done { color:#14532d; }
+    .k-card .k-timer-lbl { color:rgba(15,17,21,.72); font-weight:700; }
+    .k-card .k-btn-ready { background:#15803d; color:#fff; box-shadow:0 2px 0 rgba(0,0,0,.25); }
+    .k-card .k-btn-wait { background:rgba(15,17,21,.18); color:rgba(15,17,21,.6); }
+    .k-card .k-btn-done { background:#14532d; color:#bbf7d0; }
+    .k-card.st-ready { opacity:.6; }
+    .k-group-head { display:inline-flex; background:var(--g); color:#0f1115; padding:6px 12px; border-radius:999px; }
+    .k-group-dot { display:none; }
+    .k-group-sub { color:rgba(15,17,21,.7); }
+    /* ===== KDS ALL-TABLES WALL v5 (2 Oct): every table is a box, dishes inside ===== */
+    #kdsBoard { max-width: none; padding: 12px 12px 40px; }
+    .w-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+    .w-box { background: #262626; border-radius: 12px; border: 2px solid #3a3a3a; border-top: 8px solid #555; display: flex; flex-direction: column; min-height: 190px; max-height: 64vh; overflow: hidden; }
+    .w-box.s-free { opacity: .45; min-height: 120px; }
+    .w-box.s-new { border-top-color: #ef4444; }
+    .w-box.s-cook { border-top-color: #f59e0b; }
+    .w-box.s-ready { border-top-color: #22c55e; }
+    .w-box.is-top { border-color: #c084fc; box-shadow: 0 0 0 2px rgba(192,132,252,.45); }
+    .w-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #1f1f1f; }
+    .w-name { font-size: 30px; font-weight: 800; color: #fff; margin-right: auto; }
+    .w-pill { font-size: 13px; font-weight: 800; padding: 4px 9px; border-radius: 20px; background: #3a3a3a; color: #fff; letter-spacing: .5px; white-space: nowrap; }
+    .s-new .w-pill.st { background: #ef4444; }
+    .s-cook .w-pill.st { background: #f59e0b; color: #1b1b1b; }
+    .s-ready .w-pill.st { background: #22c55e; color: #06240f; }
+    .w-pill-top { background: #c084fc; color: #1b1b1b; animation: wblink 1s steps(2) infinite; }
+    .w-ttimer { font: 800 22px ui-monospace, Menlo, Consolas, monospace; color: #fde68a; }
+    .w-free { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #999; font-weight: 700; }
+    .w-list { flex: 1; overflow-y: auto; padding: 6px 8px; }
+    .w-round { font-size: 13px; font-weight: 800; color: #aaa; text-transform: uppercase; letter-spacing: .5px; margin: 6px 2px 4px; }
+    .w-round.is-top { color: #c084fc; border-top: 2px dashed #c084fc; padding-top: 6px; margin-top: 10px; }
+    .w-line { display: flex; align-items: center; gap: 8px; background: #333; border-left: 8px solid var(--a); border-radius: 8px; padding: 8px; margin-bottom: 6px; }
+    .w-line.st-ready { opacity: .55; }
+    .w-dish { flex: 1; font-size: 20px; font-weight: 700; color: #fff; line-height: 1.25; word-break: break-word; }
+    .w-qty { color: var(--a); font-weight: 900; margin-right: 4px; }
+    .w-dish .note { font-size: 14px; font-weight: 600; margin-top: 4px; }
+    .w-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .w-tm { font: 800 18px ui-monospace, Menlo, Consolas, monospace; color: #fde68a; }
+    .w-tm.idle { color: #777; }
+    .w-tm.done { color: #22c55e; }
+    .w-rdy { font-size: 16px; font-weight: 800; padding: 10px 12px; border: 0; border-radius: 8px; background: #22c55e; color: #06240f; cursor: pointer; min-width: 92px; }
+    .w-rdy.wait { background: #444; color: #888; cursor: not-allowed; }
+    .w-rdy.done { background: transparent; color: #22c55e; border: 2px solid #22c55e; cursor: default; }
+    .w-accept { margin: 8px; padding: 14px; font-size: 20px; font-weight: 900; border: 0; border-radius: 10px; background: #ef4444; color: #fff; cursor: pointer; letter-spacing: .5px; }
+    .w-accept.done { background: #2f2f2f; color: #8f8f8f; cursor: default; }
+    /* ===== KDS v6 (2 Oct): full-height table columns, NEW > COOKING > READY, arrows ===== */
+    #kdsBoard { padding: 0 8px 4px; overflow: hidden; }
+    .w-wrap { position: relative; height: 100%; }
+    .w-wall { display: flex; gap: 10px; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; scrollbar-width: none; align-items: stretch; }
+    .w-wall::-webkit-scrollbar { display: none; }
+    .w-box { flex: 0 0 340px; height: 100%; max-height: none; min-height: 0; }
+    .w-head { padding: 10px 12px 2px; }
+    .w-sub { font-size: 13px; color: #9ca3af; font-weight: 700; padding: 0 12px 10px; background: #1f1f1f; }
+    .w-lwrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .w-list { flex: 1; min-height: 0; scroll-behavior: smooth; }
+    .w-sec { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #9ca3af; margin: 10px 2px 6px; }
+    .w-sec::after { content: ''; flex: 1; height: 1px; background: #3a3a3a; }
+    .w-sec.new { color: #f87171; }
+    .w-sec.cook { color: #fbbf24; }
+    .w-sec.ready { color: #4ade80; }
+    .w-line.st-new { box-shadow: inset 0 0 0 2px rgba(239,68,68,.55); }
+    .w-tag { display: inline-block; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: #c084fc; color: #1b1b1b; margin-left: 6px; vertical-align: middle; }
+    .w-accept.done { padding: 8px; font-size: 15px; }
+    .w-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 52px; height: 96px; border: 0; border-radius: 12px; background: rgba(255,255,255,.92); color: #111; font-size: 26px; cursor: pointer; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+    .w-nav.show { display: block; }
+    .w-prev { left: 4px; }
+    .w-next { right: 4px; }
+    .w-vnav { position: absolute; left: 50%; transform: translateX(-50%); z-index: 4; padding: 6px 16px; border: 0; border-radius: 16px; background: rgba(255,255,255,.92); color: #111; font-size: 14px; font-weight: 900; cursor: pointer; display: none; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+    .w-vup { top: 6px; }
+    .w-vdown { bottom: 6px; }
+    .can-up .w-vup, .can-down .w-vdown { display: block; }
+    /* ===== KDS v6.1 APPLE THEME (2 Oct): Apple DESIGN.md tokens (VoltAgent awesome-design-md).
+       SF Pro on Apple devices; Inter is the free stand-in elsewhere. One action colour (Action Blue).
+       Kitchen-only status colours kept from the existing KDS: red new, amber cooking, green ready, purple top-up. ===== */
+    :root {
+      --a-blue: #0071e3; --a-blue-dark: #2997ff; --a-black: #000000; --a-ink: #1d1d1f;
+      --a-tile1: #272729; --a-tile2: #2a2a2c; --a-tile3: #252527; --a-white: #ffffff;
+      --a-muted: #cccccc; --a-muted48: #7a7a7a; --a-chip: #d2d2d7;
+      --k-new: #ef4444; --k-cook: #f59e0b; --k-ready: #22c55e; --k-top: #c084fc;
+      --a-font: 'SF Pro Text', 'SF Pro Display', -apple-system, system-ui, 'Inter', 'Segoe UI', Roboto, sans-serif;
+    }
+    body { background: var(--a-black); color: var(--a-white); font-family: var(--a-font); }
+    header.a-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--a-black); padding: 10px 20px; border: 0; min-height: 60px; }
+    .a-left, .a-right { display: flex; align-items: center; gap: 12px; }
+    .a-title { font: 600 21px/1.19 var(--a-font); letter-spacing: 0.231px; color: var(--a-white); margin-right: 8px; }
+    header.a-head .tabs { display: flex; gap: 8px; margin: 0; padding: 0; background: none; border: 0; }
+    header.a-head .tabs button { background: var(--a-tile2); color: var(--a-muted); border: 0; border-radius: 9999px; font: 400 14px/1.29 var(--a-font); letter-spacing: -0.224px; padding: 10px 18px; min-height: 40px; cursor: pointer; transition: transform .12s; }
+    header.a-head .tabs button.active { background: var(--a-white); color: var(--a-ink); font-weight: 600; }
+    header.a-head .tabs button:active { transform: scale(0.95); }
+    .a-stat, header.a-head .count { display: inline-flex; align-items: center; gap: 8px; background: var(--a-tile1); color: var(--a-muted); border-radius: 9999px; font: 400 14px/1.29 var(--a-font); letter-spacing: -0.224px; padding: 8px 16px; }
+    .a-ready { color: var(--a-white); }
+    .a-ready b { font: 600 21px/1 var(--a-font); color: var(--a-white); }
+    .a-dot { width: 10px; height: 10px; border-radius: 9999px; background: var(--k-ready); }
+    #kdsBoard { background: var(--a-black); padding: 4px 12px 12px; }
+    .w-wall { gap: 14px; }
+    .w-box { background: var(--a-ink); border: 0; border-radius: 18px; box-shadow: none; overflow: hidden; }
+    .w-box.s-new, .w-box.s-cook, .w-box.s-ready { border: 0; }
+    .w-box.is-top { border: 2px solid var(--k-top); box-shadow: none; }
+    .w-head { background: var(--a-ink); padding: 18px 18px 2px; gap: 10px; }
+    .w-name { font: 600 34px/1.1 var(--a-font); letter-spacing: -0.374px; color: var(--a-white); }
+    .w-pill { background: var(--a-tile1); color: var(--a-white); font: 600 12px/1 var(--a-font); letter-spacing: 0.3px; padding: 7px 12px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 7px; }
+    .w-pill.st::before { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: var(--a-muted48); }
+    .s-new .w-pill.st, .s-cook .w-pill.st, .s-ready .w-pill.st { background: var(--a-tile1); color: var(--a-white); }
+    .s-new .w-pill.st::before { background: var(--k-new); }
+    .s-cook .w-pill.st::before { background: var(--k-cook); }
+    .s-ready .w-pill.st::before { background: var(--k-ready); }
+    .w-pill-top { background: transparent; color: var(--k-top); box-shadow: inset 0 0 0 1px var(--k-top); border: 0; }
+    .w-ttimer { font: 600 21px/1 var(--a-font); font-variant-numeric: tabular-nums; color: var(--a-muted); }
+    .w-sub { background: var(--a-ink); color: var(--a-muted48); font: 400 14px/1.43 var(--a-font); letter-spacing: -0.224px; padding: 4px 18px 14px; border: 0; }
+    .w-list { padding: 0 14px 10px; }
+    .w-sec { font: 600 12px/1 var(--a-font); letter-spacing: 0.6px; color: var(--a-muted); margin: 16px 4px 10px; }
+    .w-sec::before { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: var(--a-muted48); }
+    .w-sec::after { background: var(--a-tile2); }
+    .w-sec.new, .w-sec.cook { color: var(--a-white); }
+    .w-sec.ready { color: var(--a-muted48); }
+    .w-sec.new::before { background: var(--k-new); }
+    .w-sec.cook::before { background: var(--k-cook); }
+    .w-sec.ready::before { background: var(--k-ready); }
+    .w-line { background: var(--a-tile3); border: 0; border-left: 4px solid var(--a); border-radius: 8px; padding: 14px; margin-bottom: 10px; gap: 12px; box-shadow: none; }
+    .w-line.st-new { background: var(--a-tile2); box-shadow: inset 0 0 0 1px rgba(239,68,68,.45); }
+    .w-line.st-ready { opacity: .45; }
+    .w-dish { font: 600 21px/1.24 var(--a-font); letter-spacing: -0.2px; color: var(--a-white); }
+    .w-qty { color: var(--a-muted); font-weight: 600; margin-right: 6px; }
+    .w-dish .note { font: 400 14px/1.43 var(--a-font); color: var(--a-muted); margin-top: 6px; letter-spacing: -0.224px; }
+    .w-tag { background: transparent; color: var(--k-top); box-shadow: inset 0 0 0 1px var(--k-top); border: 0; border-radius: 9999px; font: 600 11px/1 var(--a-font); letter-spacing: 0.3px; padding: 4px 8px; }
+    .w-right { gap: 8px; }
+    .w-tm { font: 600 17px/1 var(--a-font); font-variant-numeric: tabular-nums; color: var(--a-muted); }
+    .w-tm.idle { color: var(--a-muted48); }
+    .w-tm.done { color: var(--k-ready); }
+    .w-rdy { background: var(--a-white); color: var(--a-ink); border: 0; border-radius: 9999px; font: 600 17px/1 var(--a-font); letter-spacing: -0.374px; padding: 13px 22px; min-height: 44px; min-width: 108px; cursor: pointer; transition: transform .12s; }
+    .w-rdy:active { transform: scale(0.95); }
+    .w-rdy.wait { background: var(--a-tile2); color: var(--a-muted48); cursor: not-allowed; }
+    .w-rdy.done { background: transparent; color: var(--k-ready); border: 0; }
+    .w-accept { background: var(--a-blue); color: var(--a-white); border: 0; border-radius: 9999px; font: 600 18px/1 var(--a-font); letter-spacing: 0; margin: 14px; padding: 18px; min-height: 56px; cursor: pointer; transition: transform .12s; }
+    .w-accept:active { transform: scale(0.95); }
+    .w-accept.done { background: transparent; color: var(--a-muted48); font: 400 14px var(--a-font); min-height: 40px; padding: 10px; }
+    .w-nav { background: var(--a-chip); color: var(--a-ink); border: 0; border-radius: 9999px; width: 56px; height: 56px; font-size: 22px; box-shadow: none; transition: transform .12s; }
+    .w-nav:active { transform: translateY(-50%) scale(0.95); }
+    .w-vnav { background: var(--a-chip); color: var(--a-ink); border: 0; border-radius: 9999px; font: 600 14px var(--a-font); padding: 9px 18px; box-shadow: none; }
+    .w-voice { display:flex; flex-wrap:wrap; gap:6px 10px; padding:0 14px 6px; }
+    .w-voice .vbtn, .w-more { background:var(--a-chip); color:var(--a-ink); border:0; border-radius:9999px; padding:8px 14px; font:600 14px var(--a-font); cursor:pointer; }
+    .w-more { margin:4px 14px 0; flex-shrink:0; }
+    .w-list .w-line { padding:7px 9px; margin-bottom:6px; gap:7px; }
+    .w-list .w-dish { font-size:17px; }
+    .w-list .w-sec { margin:8px 4px 6px; }
+    .w-list .w-rdy { min-height:34px; min-width:76px; padding:6px 10px; font-size:14px; }
+    .k-empty { color: var(--a-muted48); font-family: var(--a-font); }
+    .w-pill-map { background: var(--k-ready); color: var(--a-ink); padding: 5px 9px; margin-right: 8px; }
+    .w-head { flex-wrap: wrap; }
+    @keyframes wblink { 50% { opacity: .35; } }
+    .w-wrap { display:flex; flex-direction:column; }
+    .w-toolbar { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:8px; }
+    .w-toolbar[hidden] { display:none; }
+    .w-toolbar .w-nav { display:block; position:static; transform:none; width:44px; height:44px; }
+    .w-toolbar .w-nav:active { transform:scale(.95); }
+    .w-toolbar .w-nav[aria-disabled="true"] { opacity:.4; cursor:default; }
+    .w-wall { flex:1; min-height:0; --cards:4; }
+    .w-box { min-width:0; flex-basis:calc((100% - (var(--cards) - 1) * 14px) / var(--cards)); }
+    @media (max-width:1099px) { .w-wall { --cards:2; } }
+    @media (max-width:559px) { .w-wall { --cards:1; } }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  
+  <header class="a-head"><div class="a-left"><span class="a-title">KDS <small style="font-size:13px;color:#C8A15A">MAP TEST: test orders only</small></span><div class="tabs">
+  <button class="active" id="tabKitchenBtn" onclick="showSec('kitchen',this)">Kitchen</button>
+  </div></div><div class="a-right"><span class="a-stat a-ready"><span class="a-dot"></span>Ready to serve <b id="kdsReadyCnt">0</b></span><span class="count" id="count">0 orders</span></div></header>
+  <div class="pagesec active" id="secKitchen">
+  <div id="kdsBoard"></div>
+    <div class="grid" id="grid"><div class="empty">Loading&hellip;</div></div>
+  </div>
+  <div class="pagesec" id="secStock">
+  <table class="stock" id="stockTable"><tbody><tr><td class="empty">Loading&hellip;</td></tr></tbody></table>
+  </div>
+
+<script>
+function statusClass(s) {
+  if (/TOP\s*UP/i.test(s)) return 'topup';
+  if (/READY/i.test(s)) return 'ready';
+  if (/COOKING/i.test(s)) return 'cooking';
+  return 'new';
+}
+
+var VOICE_AUDIO = new Audio();
+function kdsNoteHtml_(n) {
+  return String(n).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\[VOICE:([A-Za-z0-9]{10,32})\]/g, function (_, t) {
+    return '<button class="vbtn" onclick="playVoice(\'' + t + '\', this)">▶ Guest voice note</button>';
+  });
+}
+function playVoice(t, btn) {
+  btn.disabled = true; btn.textContent = 'Loading…';
+  google.script.run.withSuccessHandler(function (v) {
+    VOICE_AUDIO.src = 'data:' + v.mime + ';base64,' + v.b64; VOICE_AUDIO.play();
+    btn.disabled = false; btn.textContent = '▶ Play again';
+  }).withFailureHandler(function (err) {
+    btn.disabled = false; btn.textContent = '▶ Guest voice note'; alert(err.message || err);
+  }).planKdsBoard();
+}
+
+function render(rows) {
+  document.getElementById('count').textContent = rows.length + ' order' + (rows.length === 1 ? '' : 's');
+  const grid = document.getElementById('grid');
+  if (!rows.length) { grid.innerHTML = '<div class="empty">Queue is empty 🎉</div>'; return; }
+
+  // TOP UP dishes first; everything else keeps its queue order.
+  rows = rows.slice().sort(function (a, b) {
+    var ta = /TOP\s*UP/i.test(a.status) ? 0 : 1, tb = /TOP\s*UP/i.test(b.status) ? 0 : 1;
+    var ga = a.step5 ? 0 : 1, gb = b.step5 ? 0 : 1;   // Step 5 (make first) before Step 7
+    return (ta - tb) || (ga - gb) || (a.row - b.row);
+  });
+  grid.innerHTML = rows.map(function (r) {
+    // Buttons and label come from the Accept / Ready ticks, not the Status text,
+    // so a ready dish can never still read COOKING. A tap in flight stays frozen.
+    var acc = r.accepted || r.ready || !!KDS_PENDING[r.row + 'ACCEPT'];
+    var rdy = r.ready || !!KDS_PENDING[r.row + 'READY'];
+    // TOP UP (re-order) stays purple and first until the dish is Ready.
+    var top = /TOP\s*UP/i.test(r.status) && !rdy;
+    var label = top ? (acc ? 'TOP UP · COOKING' : 'TOP UP') : (rdy ? 'READY' : (acc ? 'COOKING' : 'NEW'));
+    var cls = top ? 'topup' : (rdy ? 'ready' : (acc ? 'cooking' : 'new'));
+    var grp = r.step5 ? 'g5' : 'g7';
+    var gtag = '<div class="gtag ' + grp + '">' + (r.step5 ? '① MAKE FIRST · STARTER / BEV / SNACK' : '② MAIN COURSE') + '</div>';
+    if (!top) cls += ' ' + grp;   // TOP UP keeps purple, only gets the tag
+    return '<div class="ticket ' + cls + '">' + gtag +
+      '<div class="top"><span>#' + r.orderNo + ' · ' + r.time + '</span><span>' + label + '</span></div>' +
+      '<div class="table">' + r.table + '</div>' +
+      '<div class="dish">' + r.dish + ' <span class="qty">×' + r.qty + '</span></div>' +
+      (r.note ? '<div class="note">' + kdsNoteHtml_(r.note) + '</div>' : '') +
+      '<div class="waiter">' + r.waiter + '</div>' +
+      '<div class="actions">' +
+        (acc
+          // Accepted is final: frozen, cannot be tapped again.
+          ? '<button class="btn-accept on" disabled title="Accepted - cannot be undone">🔒 Accepted</button>'
+          : '<button class="btn-accept" onclick="tick(' + r.row + ',\'ACCEPT\',this)">Accept</button>') +
+        (rdy
+          // Ready is final too.
+          ? '<button class="btn-ready on" disabled title="Ready - cannot be undone">🔒 Ready</button>'
+          : ((acc && !KDS_PENDING[r.row + 'ACCEPT'])
+              ? '<button class="btn-ready" onclick="tick(' + r.row + ',\'READY\',this)">Ready</button>'
+              // Ready stays locked until Accept is saved.
+              : '<button class="btn-ready wait" disabled title="Tap Accept first">Ready (accept first)</button>')) +
+      '</div></div>';
+  }).join('');
+}
+
+/* ===== KDS TABLE VIEW (29 Sep) ===== v2
+ * Home: only tables that have dishes in the kitchen (TOP-UP tables first).
+ * Tap a table: dish boxes by round (newest on top).
+ *   Light blue = Bev / Snacks / Starter / Salad, Orange = Main / Dal / Rice /
+ *   Bread / Chinese / Pasta, Purple = top-up (re-order), Grey = anything else.
+ * One ACCEPT for the table, READY per dish. Timer runs from Accept to Ready,
+ * then shows 00:00. Served dishes drop off (the queue already skips them).
+ * To move a menu category, edit the cats lists below. */
+var KDS_GROUPS = [
+  { label: 'FIRST OUT',   sub: 'Beverages · Snacks · Starters · Salad', color: '#7dd3fc',
+    cats: ['BEV', 'BEVERAGE', 'BEVERAGES', 'SNACKS', 'SNACK', 'QUICKBITE', 'STARTER', 'STARTERS', 'SALAD'] },
+  { label: 'MAIN COURSE', sub: 'Main · Dal · Rice · Bread · Chinese · Pasta', color: '#fb923c',
+    cats: ['MAIN', 'DAL', 'RICE', 'BREAD', 'CHINESE', 'PASTA', 'ITALIAN'] },
+  { label: 'OTHERS',      sub: '', color: '#94a3b8', cats: [] }   // e.g. BREAKFAST, DESSERT
+];
+var KDS_TOPUP_COLOR = '#c084fc';
+var KDS_VIEW = { table: null, data: null, offset: 0 };
+var KDS_ACCEPT_BUSY = false;
+var KDS_LOCAL_ACCEPT = {};   // row -> accept time, until the sheet's Accepted-at arrives
+
+function kdsEsc_(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function kdsCatKey_(cat) { return String(cat || '').toUpperCase().replace(/ /g, ''); }
+function kdsGroup_(cat) {
+  var c = kdsCatKey_(cat);
+  for (var i = 0; i < KDS_GROUPS.length - 1; i++) { if (KDS_GROUPS[i].cats.indexOf(c) >= 0) return i; }
+  return KDS_GROUPS.length - 1;
+}
+function kdsSub_(cat) { var i = KDS_GROUPS[kdsGroup_(cat)].cats.indexOf(kdsCatKey_(cat)); return i < 0 ? 99 : i; }
+function kdsIsTop_(r) { return String(r.status || '').toUpperCase().replace(/ /g, '').indexOf('TOPUP') >= 0; }
+function kdsAcc_(r) { return r.accepted || r.ready || !!KDS_PENDING[r.row + 'ACCEPT']; }
+function kdsRdy_(r) { return r.ready || !!KDS_PENDING[r.row + 'READY']; }
+function kdsNow_() { return Date.now() + KDS_VIEW.offset; }
+function kdsSince_(r) { return r.acceptedAt || KDS_LOCAL_ACCEPT[r.row] || null; }
+function kdsFmt_(ms) {
+  if (!(ms > 0)) ms = 0;
+  var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return (h ? h + ':' + p(m) : p(m)) + ':' + p(x);
+}
+function kdsTickTimers_() {
+  var now = kdsNow_(), els = document.querySelectorAll('#kdsBoard [data-since]');
+  for (var i = 0; i < els.length; i++) els[i].textContent = kdsFmt_(now - Number(els[i].getAttribute('data-since')));
+}
+
+function kdsTables_(data) {
+  var byT = {}, order = [];
+  (data.tables || []).forEach(function (t) {
+    var k = String(t.table || '').trim();
+    if (k && !byT[k]) { byT[k] = { table: k, rows: [] }; order.push(k); }
+  });
+  (data.rows || []).forEach(function (r) {
+    var k = String(r.table || '').trim() || '?';
+    if (!byT[k]) { byT[k] = { table: k, rows: [] }; order.push(k); }
+    byT[k].rows.push(r);
+  });
+  var list = [];
+  order.forEach(function (k, i) {
+    var t = byT[k];
+    // v5: empty tables are kept - every table always shows
+    t.idx = i;
+    t.pending  = t.rows.filter(function (r) { return !kdsRdy_(r); }).length;
+    t.toAccept = t.rows.filter(function (r) { return !kdsAcc_(r); }).length;
+    t.ready    = t.rows.length - t.pending;
+    t.cooking  = t.pending - t.toAccept;
+    t.reorder  = t.rows.some(function (r) { return kdsIsTop_(r) && !kdsRdy_(r); });
+    t.since    = null;
+    t.rows.forEach(function (r) {
+      var s = kdsAcc_(r) && !kdsRdy_(r) ? kdsSince_(r) : null;
+      if (s && (!t.since || s < t.since)) t.since = s;
+    });
+    list.push(t);
+  });
+  list.sort(function (a, b) { return a.idx - b.idx; }); // v5: fixed Tables-tab order
+  return list;
+}
+
+/* v6 (2 Oct): kitchen wall. Only tables with orders, oldest first, left to right.
+ * Each table is a full-height column: NEW dishes on top, then COOKING, READY at the bottom.
+ * Arrows show when tables don't fit across the screen, or dishes don't fit down a column. */
+function kdsFit_() {
+  var el = document.getElementById('kdsBoard');
+  if (!el || !el.offsetParent) return;
+  el.style.height = Math.max(320, window.innerHeight - el.getBoundingClientRect().top - 4) + 'px';
+  kdsArrows_();
+}
+function kdsArrows_() {
+  document.querySelectorAll('#kdsBoard .w-list').forEach(function (x) {
+    x.parentNode.classList.toggle('can-up', x.scrollTop > 4);
+    x.parentNode.classList.toggle('can-down', x.scrollTop + x.clientHeight < x.scrollHeight - 4);
+  });
+}
+var KDS_FIRST = 0;
+var KDS_LIST_SCROLL = Object.create(null);
+var KDS_NARROW = window.matchMedia('(max-width:559px)');
+var KDS_MEDIUM = window.matchMedia('(max-width:1099px)');
+function kdsPageSize_() { return KDS_NARROW.matches ? 1 : KDS_MEDIUM.matches ? 2 : 4; }
+function kdsResizePage_() { if (KDS_VIEW.data) renderBoard(KDS_VIEW.data); }
+KDS_NARROW.addEventListener('change', kdsResizePage_);
+KDS_MEDIUM.addEventListener('change', kdsResizePage_);
+window.addEventListener('resize', kdsFit_);
+document.getElementById('kdsBoard').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!b) return;
+  var act = b.getAttribute('data-act'), d = Number(b.getAttribute('data-d')) || 1;
+  if (act === 'hscroll') {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    KDS_FIRST += d * kdsPageSize_();
+    renderBoard(KDS_VIEW.data);
+    var arrow = document.getElementById(d < 0 ? 'wPrev' : 'wNext');
+    if (arrow) arrow.focus({ preventScroll: true });
+  } else if (act === 'toggle-dishes') {
+    var table = b.getAttribute('data-t');
+    KDS_EXPANDED[table] = !KDS_EXPANDED[table];
+    renderBoard(KDS_VIEW.data);
+    Array.prototype.some.call(document.querySelectorAll('[data-act="toggle-dishes"]'), function (btn) {
+      if (btn.getAttribute('data-t') !== table) return false;
+      btn.focus();
+      return true;
+    });
+  }
+});
+
+function renderBoard(data) {
+  KDS_VIEW.data = data || { rows: [], tables: [] };
+  if (data && data.now) KDS_VIEW.offset = data.now - Date.now();
+  document.getElementById('grid').style.display = 'none';
+  var el = document.getElementById('kdsBoard');
+  var tables = kdsTables_(KDS_VIEW.data).filter(function (t) { return t.rows.length; });
+  tables.forEach(function (t) { t.first = Math.min.apply(null, t.rows.map(function (r) { return r.row; })); });
+  // v6.1: NEW tables in front, then COOKING, all-READY tables move to the back. Oldest first inside each group.
+  var kdsRk = function (t) { return t.toAccept ? 0 : (t.pending ? 1 : 2); };
+  tables.sort(function (a, b) { return (kdsRk(a) - kdsRk(b)) || (a.first - b.first); });
+  var kdsRc = document.getElementById('kdsReadyCnt');
+  if (kdsRc) kdsRc.textContent = (KDS_VIEW.data.rows || []).filter(function (r) { return kdsRdy_(r); }).length;
+  document.getElementById('count').textContent = tables.length + ' active table' + (tables.length === 1 ? '' : 's');
+  var pageSize = kdsPageSize_();
+  var lastPageStart = Math.floor(Math.max(0, tables.length - 1) / pageSize) * pageSize;
+  KDS_FIRST = Math.min(Math.floor(KDS_FIRST / pageSize) * pageSize, lastPageStart);
+  var end = Math.min(KDS_FIRST + pageSize, tables.length);
+  var arrowFocus = document.activeElement && document.activeElement.id;
+  el.querySelectorAll('.w-list[data-t]').forEach(function (x) { KDS_LIST_SCROLL[x.getAttribute('data-t')] = x.scrollTop; });
+  el.innerHTML = tables.length
+    ? '<div class="w-wrap"><nav class="w-toolbar" aria-label="Order cards"' + (tables.length <= pageSize ? ' hidden' : '') + '>' +
+      '<button type="button" class="w-nav" id="wPrev" aria-label="Previous orders" aria-disabled="' + (KDS_FIRST === 0) + '" data-act="hscroll" data-d="-1">&#8592;</button>' +
+      '<span>' + (KDS_FIRST + 1) + '&ndash;' + end + ' of ' + tables.length + '</span>' +
+      '<button type="button" class="w-nav" id="wNext" aria-label="Next orders" aria-disabled="' + (end === tables.length) + '" data-act="hscroll" data-d="1">&#8594;</button></nav>' +
+      '<div class="w-wall">' + tables.slice(KDS_FIRST, end).map(kdsBoxHtml_).join('') + '</div></div>'
+    : '<div class="k-empty"><div class="k-empty-ic">&#127859;</div><div>No active orders</div><div class="k-empty-sub">A table shows up here the moment a waiter sends an order.</div></div>';
+  if (arrowFocus === 'wPrev' || arrowFocus === 'wNext') {
+    var arrow = document.getElementById(arrowFocus);
+    if (arrow) arrow.focus({ preventScroll: true });
+  }
+  el.querySelectorAll('.w-list[data-t]').forEach(function (x) {
+    var v = KDS_LIST_SCROLL[x.getAttribute('data-t')];
+    if (v) { x.style.scrollBehavior = 'auto'; x.scrollTop = v; x.style.scrollBehavior = ''; }
+    x.addEventListener('scroll', kdsArrows_, { passive: true });
+  });
+  kdsTickTimers_();
+  kdsFit_();
+}
+
+var KDS_EXPANDED = Object.create(null);
+
+function kdsBoxHtml_(t) {
+  var st = t.toAccept ? 'new' : (t.pending ? 'cook' : 'ready');
+  var pill = { 'new': 'NEW ORDER', cook: 'COOKING', ready: 'ALL READY' }[st];
+  var rows = t.rows.slice().sort(function (a, b) { return a.row - b.row; });
+  // Round number per Order # (a re-order gets a new Order #).
+  var orders = [];
+  rows.forEach(function (r) { var k = r.orderNo || ('row' + r.row); if (orders.indexOf(k) < 0) orders.push(k); });
+  var first = rows[0];
+  var h = '<div class="w-box s-' + st + (t.reorder ? ' is-top' : '') + '">' +
+    '<div class="w-head"><span class="w-name">' + kdsEsc_(t.table) + '</span>' +
+    (t.reorder ? '<span class="w-pill w-pill-top">TOP-UP</span>' : '') +
+    '<span class="w-pill st">' + pill + '</span>' +
+    (t.since ? '<span class="w-ttimer" data-since="' + t.since + '">00:00</span>' : '') + '</div>' +
+    '<div class="w-sub"><span class="w-pill w-pill-map">' + kdsEsc_(first.map.plan || 'PAID') + '</span>' + (first.map.guests ? kdsEsc_(first.map.guests) + ' guests &middot; ' : '') + (first.map.meal ? kdsEsc_(first.map.meal) + ' &middot; Day ' + kdsEsc_(first.map.day) + ' &middot; ' : '') + kdsEsc_(first.time) +
+    (orders.length > 1 ? ' &middot; ' + orders.length + ' rounds' : '') + '</div>';
+
+  // NEW (not accepted) on top, then COOKING, READY at the bottom.
+  var secs = [{ k: 'new', label: 'NEW', rows: [] }, { k: 'cook', label: 'COOKING', rows: [] }, { k: 'ready', label: 'READY', rows: [] }];
+  rows.forEach(function (r) { secs[kdsRdy_(r) ? 2 : (kdsAcc_(r) ? 1 : 0)].rows.push(r); });
+  var voiceTokens = Object.create(null);
+  rows.forEach(function (r) {
+    (String(r.note || '').match(/\[VOICE:[A-Za-z0-9]{10,32}\]/g) || []).forEach(function (voice) {
+      if (!voiceTokens[voice]) voiceTokens[voice] = r.orderNo || '';
+    });
+  });
+  var voices = Object.keys(voiceTokens);
+  if (voices.length) {
+    h += '<div class="w-voice">' + voices.map(function (voice) {
+      return '<span>' + (voices.length > 1 && voiceTokens[voice] ? '#' + kdsEsc_(voiceTokens[voice]) + ' ' : '') +
+        kdsNoteHtml_(voice) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  var extra = Math.max(0, rows.length - 6);
+  var expanded = extra > 0 && !!KDS_EXPANDED[t.table];
+  var slots = expanded ? rows.length : 6;
+  h += '<div class="w-lwrap"><div class="w-list" data-t="' + kdsEsc_(t.table) + '">';
+  secs.forEach(function (sc) {
+    if (!sc.rows.length || !slots) return;
+    sc.rows.sort(function (a, b) { return (kdsGroup_(a.cat) - kdsGroup_(b.cat)) || (kdsSub_(a.cat) - kdsSub_(b.cat)) || (a.row - b.row); });
+    h += '<div class="w-sec ' + sc.k + '">' + sc.label + ' &middot; ' + sc.rows.length + '</div>';
+    var visible = sc.rows.slice(0, slots);
+    slots -= visible.length;
+    visible.forEach(function (r) {
+      var n = orders.indexOf(r.orderNo || ('row' + r.row)) + 1;
+      h += kdsLineHtml_(r, n > 1 || kdsIsTop_(r), n);
+    });
+  });
+  h += '</div></div>';
+  if (extra) {
+    h += '<button class="w-more" data-act="toggle-dishes" data-t="' + kdsEsc_(t.table) +
+      '" aria-expanded="' + expanded + '">' + (expanded ? 'Show less' : 'Show more (' + extra + ')') + '</button>';
+  }
+
+  var toAcc = t.rows.filter(function (r) { return !r.accepted && !r.ready; }).length;
+  var busy = !!KDS_ACCEPT_BUSY_T[t.table];
+  var label = busy ? 'Accepting&hellip;'
+    : toAcc ? 'ACCEPT ' + (toAcc < t.rows.length ? 'NEW ' : '') + toAcc + ' DISH' + (toAcc === 1 ? '' : 'ES')
+    : '&#10003; All accepted';
+  h += '<button class="w-accept' + (toAcc && !busy ? '' : ' done') + '" data-act="accept" data-t="' + kdsEsc_(t.table) + '"' +
+    (busy || !toAcc ? ' disabled' : '') + '>' + label + '</button>';
+  return h + '</div>';
+}
+
+function kdsLineHtml_(r, isTop, round) {
+  var accent = isTop ? KDS_TOPUP_COLOR : KDS_GROUPS[kdsGroup_(r.cat)].color;
+  var acc = kdsAcc_(r), rdy = kdsRdy_(r), accPending = !!KDS_PENDING[r.row + 'ACCEPT'];
+  var note = String(r.note || '').replace(/\[VOICE:[A-Za-z0-9]{10,32}\]/g, '').trim();
+  var since = kdsSince_(r);
+  var timer = rdy ? '<span class="w-tm done">00:00</span>'
+    : acc ? '<span class="w-tm"' + (since ? ' data-since="' + since + '"' : '') + '>00:00</span>'
+    : '<span class="w-tm idle">--:--</span>';
+  var btn = rdy ? '<button class="w-rdy done" disabled>&#10003; READY</button>'
+    : (acc && !accPending) ? '<button class="w-rdy" data-act="ready" data-row="' + r.row + '">READY</button>'
+    : '<button class="w-rdy wait" disabled title="Tap ACCEPT first">' + (accPending ? 'Saving&hellip;' : 'READY') + '</button>';
+  return '<div class="w-line st-' + (rdy ? 'ready' : (acc ? 'cooking' : 'new')) + '" style="--a:' + accent + '">' +
+    '<div class="w-dish"><span class="w-qty">' + kdsEsc_(r.qty) + '&times;</span>' + kdsEsc_(r.dish) +
+    (isTop ? '<span class="w-tag">' + (round > 1 ? 'R' + round + ' ' : '') + 'TOP-UP</span>' : '') +
+    (note ? '<div class="note">' + kdsEsc_(note) + '</div>' : '') + '</div>' +
+    '<div class="w-right">' + timer + btn + '</div></div>';
+}
+
+var KDS_ACCEPT_BUSY_T = {}; // v5: per-table, so two tables can be accepted back to back
+function kdsAcceptAll(tbl) {
+  var T = String(tbl || KDS_VIEW.table || '').trim();
+  if (!T || KDS_ACCEPT_BUSY_T[T] || !KDS_VIEW.data) return;
+  var rows = (KDS_VIEW.data.rows || []).filter(function (r) {
+    return String(r.table || '').trim() === T && !r.accepted && !r.ready;
+  });
+  if (!rows.length) return;
+  KDS_ACCEPT_BUSY_T[T] = true;
+  var now = kdsNow_();
+  rows.forEach(function (r) { KDS_PENDING[r.row + 'ACCEPT'] = true; KDS_LOCAL_ACCEPT[r.row] = now; });
+  renderBoard(KDS_VIEW.data);
+  var done = function () {
+    delete KDS_ACCEPT_BUSY_T[T];
+    rows.forEach(function (r) { delete KDS_PENDING[r.row + 'ACCEPT']; });
+    load();
+  };
+  google.script.run
+    .withSuccessHandler(function (res) {
+      done();
+      if (res && res.failed && res.failed.length) alert('Some dishes were not accepted: ' + res.failed.join(' | '));
+    })
+    .withFailureHandler(function (err) { done(); alert(err.message || err); })
+    .planKdsTick(rows.map(function (r) { return { row: r.row, key: r.key }; }), 'ACCEPT');
+}
+
+document.getElementById('kdsBoard').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!b || b.disabled) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'open') kdsOpen(b.getAttribute('data-t'));
+  else if (act === 'back') kdsBack();
+  else if (act === 'accept') kdsAcceptAll(b.getAttribute('data-t'));
+  else if (act === 'ready') { tick(Number(b.getAttribute('data-row')), 'READY', b); renderBoard(KDS_VIEW.data); }
+});
+setInterval(kdsTickTimers_, 1000);
+
+function load() {
+  google.script.run
+    .withSuccessHandler(renderBoard)
+    .withFailureHandler(function () {
+      document.getElementById('count').textContent = 'No connection, trying again';
+    })
+    .planKdsBoard();
+}
+
+// Taps waiting for the server: their buttons stay frozen even if the 6-second refresh redraws.
+var KDS_PENDING = {};
+function tick(row, field, btn) {
+  if (KDS_PENDING[row + field]) return;
+  KDS_PENDING[row + field] = true;
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  google.script.run
+    .withSuccessHandler(function () { delete KDS_PENDING[row + field]; load(); })
+    .withFailureHandler(function (err) { delete KDS_PENDING[row + field]; alert(err.message || err); load(); })
+    .planKdsTick(((KDS_VIEW.data || {}).rows || []).filter(function (r) { return r.row === row; }).map(function (r) { return { row: r.row, key: r.key }; }), field);
+}
+
+function showSec(name, btn) {
+  document.querySelectorAll('.pagesec').forEach(function (p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.remove('active'); });
+  document.getElementById('sec' + (name === 'kitchen' ? 'Kitchen' : 'Stock')).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'stock') loadStock(true);
+  }
+  function renderStock(rows) {
+  const tbody = document.querySelector('#stockTable tbody');
+  if (!rows.length) { tbody.innerHTML = '<tr><td class="empty">No stock rows found</td></tr>'; return; }
+  tbody.innerHTML = '<tr><th>Item</th><th>Category</th><th>Closing</th><th>Unit</th><th>Status</th></tr>' +
+  rows.map(function (r) {
+  return '<tr class="' + (r.reorder ? 'low' : '') + '">' +
+  '<td>' + r.name + '</td>' +
+  '<td>' + r.category + '</td>' +
+  '<td>' + Number(r.closing).toFixed(2) + '</td>' +
+  '<td>' + r.unit + '</td>' +
+  '<td><span class="stockbadge ' + (r.reorder ? 'low">Reorder' : 'ok">OK') + '</span></td>' +
+  '</tr>';
+  }).join('');
+  }
+  function loadStock(showLoading) {
+  // only blank the table on a real (first or manual) load - a silent
+  // background refresh must not flash "Loading" over good data
+  if (showLoading) {
+    document.querySelector('#stockTable tbody').innerHTML = '<tr><td class="empty">Loading&hellip;</td></tr>';
+  }
+  google.script.run.withSuccessHandler(renderStock).withFailureHandler(function (err) {
+  document.querySelector('#stockTable tbody').innerHTML = '<tr><td class="empty">' + (err.message || err) + '</td></tr>';
+  }).planKdsBoard();
+  }
+  load();
+  // Kitchen orders stay near-live.
+    setInterval(function () {
+      if (document.getElementById('secKitchen').classList.contains('active')) load();
+    }, 6000);
+
+    // Stock moves slowly - refresh it every 5 minutes, and only while the
+    // Stock tab is actually on screen. Silent: no "Loading" flash.
+    setInterval(function () {
+      if (!document.getElementById('secKitchen').classList.contains('active')) loadStock(false);
+    }, 300000);
+</script>
+<!-- ===== SOUND ALERTS (one-tap unlock, same tab) ===== -->
+<div id="sndGate" style="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,Arial,sans-serif">
+  <button id="sndBtn" style="font-size:30px;font-weight:700;padding:26px 44px;border:0;border-radius:16px;background:#22c55e;color:#fff;cursor:pointer">&#128276; Tap to start &middot; sound ON</button>
+  <div style="color:#cbd5e1;font-size:15px">Tap once at the start of the shift. Keep this screen on.</div>
+</div>
+<script>
+/* Sound alerts. Browsers block audio until one tap on the page; that tap unlocks
+   a Web Audio context for the rest of the session. Tones are generated in code (no files).
+   If audio ever gets suspended, the overlay comes back so staff know to tap again. */
+(function () {
+  var AC = null, gate = document.getElementById('sndGate');
+  document.body.appendChild(gate); /* escape any hidden/unbalanced parent so overlay is visible */
+  function ok() { return !!AC && AC.state === 'running'; }
+  function show(v) { gate.style.display = v ? 'flex' : 'none'; }
+  function tone(f, d, at, vol) {
+    var t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  function wake() { if (AC) AC.resume().then(function () { show(!ok()); }, function () { show(true); }); }
+  document.getElementById('sndBtn').addEventListener('click', function () {
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    AC.resume().then(function () { if (ok()) { show(false); tone(660, 0.15, 0, 0.3); } });
+  });
+  /* kind: 'new' | 'topup' | 'ready' -> 3 beeps; top-up uses a lower pitch */
+  /* ===== v6.2 LOUD alert (2 Oct) =====
+     Square waves at 1.4-2 kHz (the range the ear hears best over kitchen noise), two slightly
+     detuned oscillators per beep, pushed through a compressor so it is as loud as the device allows.
+     The TV / tablet volume must still be turned up: a web page cannot raise the system volume. */
+  var LOUD_OUT = null;
+  function loudOut_() {
+    if (LOUD_OUT) return LOUD_OUT;
+    var c = AC.createDynamicsCompressor();
+    c.threshold.value = -30; c.knee.value = 0; c.ratio.value = 12; c.attack.value = 0.001; c.release.value = 0.1;
+    var g = AC.createGain(); g.gain.value = 1.0;
+    c.connect(g); g.connect(AC.destination);
+    return (LOUD_OUT = c);
+  }
+  function loudBeep_(f, at, d) {
+    var t = AC.currentTime + at, out = loudOut_();
+    [f, f * 1.006].forEach(function (fr) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square'; o.frequency.value = fr;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.9, t + 0.01);
+      g.gain.setValueAtTime(0.9, t + d - 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02);
+    });
+  }
+  /* v6.3 SIREN (2 Oct): rising-falling siren, clearly different from the old beeps.
+     New order = 3 slow sweeps 700 -> 2400 Hz (about 4 s). Top-up = fast warble 1000 <-> 1700 Hz (about 3 s). */
+  function loudAlarm_(hi, lo) {
+    var out = loudOut_(), t0 = AC.currentTime + 0.02, topup = hi < 2000;
+    var len = topup ? 3.0 : 4.2;
+    ['square', 'sawtooth'].forEach(function (type, n) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type;
+      var f = o.frequency;
+      f.setValueAtTime(topup ? 1000 : 700, t0);
+      if (topup) {
+        for (var t = 0; t < len; t += 0.3) { f.linearRampToValueAtTime(1700, t0 + t + 0.15); f.linearRampToValueAtTime(1000, t0 + t + 0.3); }
+      } else {
+        for (var k = 0; k < 3; k++) { f.linearRampToValueAtTime(2400, t0 + k * 1.4 + 0.9); f.linearRampToValueAtTime(700, t0 + k * 1.4 + 1.4); }
+      }
+      o.detune.value = n ? 12 : 0;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(n ? 0.5 : 0.9, t0 + 0.05);
+      g.gain.setValueAtTime(n ? 0.5 : 0.9, t0 + len - 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + len + 0.05);
+    });
+  }
+  window.sndAlert_ = function (kind) {
+    if (!ok()) { show(true); wake(); return; }
+    /* v6.2 LOUD: two-tone kitchen alarm, about 4 seconds. Top-up uses a lower pair of tones. */
+    if (kind === 'topup') loudAlarm_(1400, 1000); else loudAlarm_(2000, 1400);
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  };
+  /* Keep-alive: inaudible blip every 25 s so tablets do not put audio to sleep in quiet hours. */
+  setInterval(function () { if (!AC) return; if (!ok()) { wake(); return; } tone(40, 0.05, 0, 0.0001); }, 25000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+})();
+
+/* KDS: beep when a dish appears that was not on the previous poll. Set lookup = O(1) per dish.
+   Key = sheet row + order no + dish, so a reused row never counts as "seen". First load primes silently. */
+var KDS_SND = { seen: null, last: 0, REMIND_MS: 180000 };
+(function () {
+  var base = renderBoard;
+  renderBoard = function (d) {
+    try {
+      var prev = KDS_SND.seen, next = new Set(), n = 0, top = false;
+      ((d && d.rows) || []).forEach(function (r) {
+        var k = r.row + '|' + r.orderNo + '|' + r.dish;
+        next.add(k);
+        if (prev && !prev.has(k)) { n++; if (/TOP\s*UP/i.test(r.status)) top = true; }
+      });
+      KDS_SND.seen = next;
+      /* Reminder: while any dish is still un-accepted, repeat the alert every 3 min (piggybacks on the 6 s poll). */
+      var now = Date.now(), waiting = ((d && d.rows) || []).some(function (r) { return !r.acceptedAt; });
+      if (n) { sndAlert_(top ? 'topup' : 'new'); KDS_SND.last = now; }
+      else if (!waiting) KDS_SND.last = 0;
+      else if (!KDS_SND.last) KDS_SND.last = now; /* start the 3-min clock */
+      else if (now - KDS_SND.last >= KDS_SND.REMIND_MS) { sndAlert_('new'); KDS_SND.last = now; }
+    } catch (e) { console.error('KDS sound: ' + e); }
+    return base.apply(this, arguments);
+  };
+})();
+/* Keep KDS alerts alive on every tab: the page's own poll only runs on Kitchen,
+   so poll here only when Kitchen is NOT active (never doubles the server calls). */
+setInterval(function () {
+  var k = document.getElementById('secKitchen');
+  if (k && !k.classList.contains('active')) load();
+}, 6000);
+</script>
+<!-- ===== /SOUND ALERTS ===== -->
+</body>
+</html>
