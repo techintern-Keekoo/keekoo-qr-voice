@@ -235,7 +235,10 @@ let Y=null;const SH=$('#sheet');if(SH)SH.addEventListener('pointerdown',e=>{Y=e.
 (function buzz(){const w=S&&S.on&&S.snd&&D.tables.some(t=>t.items.some(i=>i.st==='ready'));if(w)try{navigator.vibrate&&navigator.vibrate(5000)}catch(e){}setTimeout(buzz,w?13000:1000)})();
 window.addEventListener('message',e=>{if(FRAME&&e.source===parent&&DEMO[e.data&&e.data.demo])DEMO[e.data.demo]()});
 /* ---------- TEST LINK: every tap goes to the DEV server (PlanFloor.js). MAP test rows only. ---------- */
-const post=(fn,...a)=>fetch(API,{method:'POST',body:JSON.stringify({api:'plan',fn,args:a})}).then(r=>r.json(),()=>{const e=Error('No internet. Not saved.');e.net=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
+/* never waits for ever; a question that only reads is asked again after 6 seconds, the first answer counts */
+function ask1(b,ms,keep){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms),end=function(){clearTimeout(t)};return fetch(API,{method:'POST',keepalive:!!keep,body:b,signal:c.signal}).then(function(r){return r.json()}).then(function(j){end();return j},function(e){end();throw e})}
+function ask2(b){return new Promise(function(ok,no){var n=0,bad=0,t=setTimeout(one,6000);function one(){if(n>1)return;n++;ask1(b,20000).then(function(j){clearTimeout(t);n=2;ok(j)},function(e){bad++;if(bad>1)no(e);else{clearTimeout(t);one()}})}one()})}
+const post=(fn,...a)=>(b=>/^plan(AppLoad|AppInit|Scan|ScanRooms|ScanLink|Fresh)$/.test(fn)?ask2(b):ask1(b,45000))(JSON.stringify({api:'plan',fn,args:a})).catch(x=>{const slow=x.name==='AbortError',e=Error(slow?'No answer. Look at the table before you tap again.':'No internet. Not saved.');if(!slow)e.net=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
 const NICE={BEV:'Soup and drinks',MAIN:'Main course',STARTER:'Starters',DESSERT:'Desserts',SNACKS:'Snacks',BREAD:'Breads',RICE:'Rice'},nice=c=>NICE[String(c).toUpperCase()]||String(c).charAt(0).toUpperCase()+String(c).slice(1).toLowerCase(),store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
 let WHO=[['Waiter-1','Ghanshyam'],['Waiter-2','Jagdish']],PEND=0,CHAIN=Promise.resolve(),SEEN=null,INIT=false,PASS='',TOK='',VER=0,cam=null,camMsg='',camBusy=false,lastC='',lastAt=0,OFF=0;
 const newTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');
@@ -247,7 +250,7 @@ function take(b){OFF=b.now-Date.now();const keep=D.tables.filter(t=>t.rs&&S.shee
  const r=D.tables.flatMap(t=>t.items.filter(i=>i.st==='ready').map(i=>[i.id,t,i])),nw=SEEN?r.filter(x=>!SEEN.has(x[0])):[];SEEN=new Set(r.map(x=>x[0]));INIT=true;
  if(nw.length){beep();toast(nw.length>1?nw.length+' dishes are ready':say(nw[0][1])+': '+nw[0][2].n+' is ready','good')}}
 function net(ok){if(S.net!==ok){S.net=ok;$('#net').hidden=ok}}
-function load(){if(PEND||WAIT||!S.on)return Promise.resolve();const v=++VER;return post('planAppLoad',ME.k).then(b=>{net(true);if(v===VER&&!PEND&&!WAIT){take(b);redraw()}},e=>{if(e.net)net(false);else if(!INIT)toast(e.message,'bad')})}
+function load(){if(PEND||WAIT||!S.on)return Promise.resolve();const v=++VER;return post('planAppLoad',ME.k).then(b=>{net(true);if(v===VER&&!PEND&&!WAIT){store('zmFloor',JSON.stringify({at:Date.now(),b}));take(b);redraw()}},e=>{if(e.net)net(false);else if(!INIT)toast(e.message,'bad')})}
 /* quick taps: the screen changes at once, the server follows in the same order */
 function quick(what,d){PEND++;VER++;CHAIN=CHAIN.then(()=>post('planAppDo',ME.k,what,d)).then(b=>{net(true);PEND--;if(!PEND){take(b);redraw()}},e=>{PEND--;if(e.net)net(false);toast(e.message,'bad');if(!PEND)load()})}
 /* important taps: wait for the server, then show the result */
@@ -278,7 +281,7 @@ A.who=()=>{S.on=false;gate();shut();draw()};
 /* menu and rooms: last copy on the phone shows at once, then the fresh one */
 function setup(x){MENU.splice(0,1e4,...x.menu.map(m=>[nice(m[0]),m[1]]));ROOMS.splice(0,1e4,...x.rooms);Object.keys(STAY).forEach(k=>delete STAY[k]);Object.assign(STAY,x.stay);SEVA.t=x.seva.types;SEVA.i=x.seva.items;WIN=x.win;FREE=x.free||{};WHO=x.waiters;redraw()}
 function init(){post('planAppInit',ME.k).then(x=>{store('zmInit',JSON.stringify(x));setup(x)},e=>{if(e.net)net(false);setTimeout(init,5000)})}
-function first(){try{const o=JSON.parse(store('zmInit')||'null');if(o)setup(o)}catch(e){}load();init();rooms();pass()}
+function first(){try{const o=JSON.parse(store('zmInit')||'null');if(o)setup(o);const f=JSON.parse(store('zmFloor')||'null'),d=f?Date.now()-f.at:9e9;if(!INIT&&d<6e5){f.b.now+=d;f.b.duty='';take(f.b);redraw()}}catch(e){}load();init();rooms();pass()}
 function pass(){return PASS?Promise.resolve(PASS):post('planScanLink',ME.k).then(u=>PASS=u.split('#')[1])}
 function rooms(m){return post('planScanRooms',m||S.meal||'').then(d=>{if(!d)return;if(!S.meal)S.meal=d.meal;D.blank=d.blank;D.rooms[d.meal]=d.rooms.map(x=>({r:x.room,plan:x.plan,ad:x.ad,ch:x.ch,all:x.all,done:x.done,rest:x.rest,s:x.scans.map(s=>[s.at,s.table,s.w,s.n])}));if(!PEND)redraw()},()=>{})}
 A.meal=v=>{S.meal=v;draw();rooms(v)};
@@ -308,7 +311,7 @@ vQr=()=>{const q=S.scan,f=q.fit[q.n]||{items:[],cut:[]},free=q.meal&&!q.shut&&!q
  '<ul class="dl">'+(free?'<li><div class="g"><b>People eating</b><small>'+q.max+' in the booking'+(q.ch?' ('+pl(q.ad,'adult')+', '+pl(q.ch,'child','children')+')':'')+'</small></div><div class="sg"><button type="button" class="pm" data-a="ppl" data-v="-1" aria-label="One less"'+(q.n<=q.min?' disabled':'')+'>−</button><b>'+q.n+'</b><button type="button" class="pm ad" data-a="ppl" data-v="1" aria-label="One more"'+(q.n>=q.max?' disabled':'')+'>+</button></div></li>'+row(f.items):'')+row(q.ext,'Extra, paid')+'</ul>'+(free&&f.cut.length?'<p class="ask">Taken out: '+esc(f.cut.join(', '))+'. Limit for '+pl(q.n,'person','people')+'.</p>':'')+(q.note?'<p class="ask">Guest note: '+esc(q.note)+'</p>':'')+(q.voice?'<p class="lead">The voice note goes to the kitchen too.</p>':''),can?btn('kitchen',q.code,'Send to kitchen','green'):'')};
 A.kitchen=(v,b)=>{const q=S.scan,n=q.n;sure(b,'Sending to kitchen…',()=>post('planScanSend',PASS,q.code,n).then(r=>{if(r.paid)post('planScanDone',PASS,q.code).catch(()=>{});return post('planAppLoad',ME.k).then(x=>[r,x],()=>[r,null])}),x=>{if(x[1])take(x[1]);const m=x[0].msg||[];toast(m.length?m[0]:q.place+': sent to kitchen',m.length?'bad':'good');go('tables');rooms()})};
 function liveStart(){fresh();GEN++;MENU.length=ROOMS.length=0;Object.keys(STAY).forEach(k=>delete STAY[k]);D={tables:[],qrs:[],used:{},rooms:{},blank:[],reqs:[]};S.on=false;S.meal='';gate();route();
- setInterval(()=>{if(!document.hidden)load()},6000);setInterval(()=>{if(!document.hidden&&S.on)rooms()},20000);setInterval(look,160);
+ setInterval(()=>{if(!document.hidden)load()},6000);const fr=()=>{if(!document.hidden&&S.on)post('planFresh').catch(()=>{})};setInterval(fr,46000);setInterval(()=>{if(!document.hidden&&S.on)rooms()},20000);setInterval(look,160);
  document.addEventListener('visibilitychange',()=>{camSync();if(!document.hidden){load();if(S.on)rooms()}})}
 
 window.addEventListener('hashchange',route);if(!window.SHELL&&API)liveStart();else if(!window.SHELL){fresh();route();setInterval(()=>{if(!document.hidden&&S.tab!=='scan'&&Y===null)redraw()},20000)}
