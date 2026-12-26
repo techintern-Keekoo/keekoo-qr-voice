@@ -434,6 +434,8 @@ function otpSend(mail){if(sending)return;const err=$('#gErr'),n=$('#gName').valu
 function otpCheck(){if(busy)return;const w=WK,err=$('#gErr'),b=$('#gGo'),c=gDigits.map(i=>i.value).join('');if(w.token){login(w);return}err.textContent='';if(c.length!==6){err.textContent='Please enter the 6-digit OTP.';return}
  busy=true;b.disabled=true;b.textContent='Checking…';run('planOtpVerify',Object.assign({at:AT,clock:CLOCK},w),c).then(r=>{busy=false;w.token=r.token;w.open=r.open;login(w)}).catch(e=>{busy=false;b.disabled=false;b.textContent='Verify OTP';err.textContent=e.message;if(!/wrong otp/i.test(e.message))return;
   const D=$('#gDigits');tries=Math.max(0,tries-1);$('#gxTries').textContent=tries?tries+(tries>1?' tries':' try')+' left':'';D.classList.remove('gx-shake');void D.offsetWidth;D.classList.add('gx-shake','gx-bad');setTimeout(()=>{D.classList.remove('gx-bad');gDigits.forEach(i=>i.value='');gDigits[0].focus()},900)})}
+/* the 6th digit starts the check by itself, no extra tap */
+const otpAuto=()=>setTimeout(()=>{if(OTP&&!busy&&!sending&&!WK.token&&gDigits.every(i=>i.value))otpCheck()},60);gDigits.forEach(i=>['input','paste'].forEach(k=>i.addEventListener(k,otpAuto)));
 function otpSkip(){if(busy)return;const w={name:WK.name,phone:WK.phone,skip:1},b=$('#gGo');busy=true;b.disabled=true;$('#gErr').textContent='';run('planOtpSkip',Object.assign({at:AT},w)).then(()=>{busy=false;login(w)}).catch(e=>{busy=false;b.disabled=false;$('#gErr').textContent=e.message})}
 /* ---- voice note, copied from the live QR. Only at the QR address: phones block the microphone inside the Google page. ---- */
 const VOX=!WEB?null:(()=>{const ROOM=AT,KEY='',api=b=>run('planVoice',b);

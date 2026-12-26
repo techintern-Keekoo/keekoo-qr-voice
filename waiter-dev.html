@@ -14,6 +14,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 header{position:sticky;top:0;z-index:4;background:linear-gradient(150deg,var(--navy2),var(--navy) 65%);color:var(--on);border-radius:0 0 22px 22px}
 header .in{display:flex;align-items:center;gap:10px;min-height:66px}header .g{flex:1;min-width:0}h1{font:600 25px/1.15 var(--serif)}header p{font-size:14.5px;color:var(--soft)}
 .ib{flex:none;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--glass);color:var(--on)}.ib.x{background:var(--navy-bg);color:var(--navy)}
+#sq p{margin:0;padding:9px 14px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--navy-bg);color:var(--navy);font-weight:700;font-size:15px}#sq p.bad{background:var(--red-bg);color:var(--red);border-bottom:1px solid var(--card)}#sq button{border:0;border-radius:12px;min-height:46px;padding:0 16px;font:inherit;font-weight:700;background:var(--red);color:var(--on);flex:none}
 .net{background:var(--red);color:var(--on);font-weight:700;padding:10px 0;margin-top:-1px}
 main.in{padding-top:16px}
 .lead{font-size:15px;color:var(--mute);margin-bottom:12px}.lead b{color:var(--ink)}
@@ -71,6 +72,7 @@ nav .in{padding:0 8px;gap:6px}nav button{font-size:14px;white-space:nowrap}
 a.b{text-decoration:none;display:flex;align-items:center;justify-content:center}.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cam{position:relative;overflow:hidden}.cam .fr{z-index:1}.wh{display:grid;gap:12px}
 </style></head><body>
 <header><div class="in pg" id="hd"></div></header><div class="net" id="net" role="alert" hidden><div class="in pg">No internet. Trying again.</div></div>
+<div id="sq" role="status" hidden></div>
 <main class="in pg" id="main"></main><nav aria-label="Main"><div class="in" id="nav"></div></nav>
 <div class="shade" id="shade" hidden></div><section id="sheet" tabindex="-1" role="dialog" aria-labelledby="shT" hidden></section><div id="toast" role="status" hidden></div>
 <section id="gate" hidden><div class="in" id="gt"><h1>Hello, Jagdish</h1><p>You will hear a beep when food is ready. Keep this page open.</p><button type="button" class="b gold" data-a="start">Start work</button></div></section>
@@ -126,7 +128,8 @@ const who=t=>[t.guest,t.room&&'room '+t.room,t.guests&&pl(t.guests,'guest')].fil
 /* ---------- 1. Tables: the whole restaurant ---------- */
 const JOB={Serve:'Ready'},ordNo=t=>{const m=t.log.map(x=>/order (\d+)/i.exec(x[1])).filter(Boolean).pop();return m?'Order '+m[1]:'Order'},card=(id,h,b,x)=>'<section class="card" id="'+id+'"><h2>'+h+(x||'')+'</h2>'+b+'</section>',row=(h,p,b)=>'<li><div class="g"><b>'+h+'</b><small>'+p+'</small></div>'+b+'</li>',sb=(a,v,l,c,n)=>'<button type="button" class="b s '+(c||'lt')+'" data-a="'+a+'" data-v="'+esc(v)+'"'+(n?' aria-label="'+n+'"':'')+'>'+l+'</button>';
 /* one page, same order as the waiter app in use today */
-function vFloor(){const tile=t=>{const n=need(t),p=pay(t);return'<button type="button" class="tile '+n[0]+'" data-a="open" data-v="'+esc(t.id)+'" data-k="'+esc(t.id)+'"><strong>'+esc(t.id.replace('Room ',''))+'</strong><span class="do">'+(JOB[n[1]]||n[1])+'</span>'+(p?'<span class="tag '+p[0]+'">'+p[1].replace(/ ₹.*/,'')+'</span>':'')+'</button>'};return D.tables.filter(t=>!t.rs||live(t).length).map(tile).join('')}
+let BUSYT=null;   /* online page: is this table still being sent? */
+function vFloor(){const tile=t=>{const n=need(t),p=pay(t);return'<button type="button" class="tile '+n[0]+'" data-a="open" data-v="'+esc(t.id)+'" data-k="'+esc(t.id)+'"><strong>'+esc(t.id.replace('Room ',''))+'</strong><span class="do">'+(BUSYT&&BUSYT(t.id)?'Sending…':JOB[n[1]]||n[1])+'</span>'+(p?'<span class="tag '+p[0]+'">'+p[1].replace(/ ₹.*/,'')+'</span>':'')+'</button>'};return D.tables.filter(t=>!t.rs||live(t).length).map(tile).join('')}
 /* every ready dish of every table in one list, oldest first */
 const foods=()=>D.tables.map(t=>({t,r:t.items.filter(i=>i.st==='ready'),k:t.items.filter(i=>i.st==='picked')})).filter(x=>x.r.length||x.k.length).sort((a,b)=>Math.min(...[...a.r,...a.k].map(i=>i.at))-Math.min(...[...b.r,...b.k].map(i=>i.at)));
 function vFood(){const l=foods(),n=l.filter(x=>x.r.length).length;if(!l.length)return'<p class="lead">Nothing ready yet. You will hear a beep.</p>';
@@ -238,7 +241,7 @@ window.addEventListener('message',e=>{if(FRAME&&e.source===parent&&DEMO[e.data&&
 /* never waits for ever; a question that only reads is asked again after 6 seconds, the first answer counts */
 function ask1(b,ms,keep){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms),end=function(){clearTimeout(t)};return fetch(API,{method:'POST',keepalive:!!keep,body:b,signal:c.signal}).then(function(r){return r.json()}).then(function(j){end();return j},function(e){end();throw e})}
 function ask2(b){return new Promise(function(ok,no){var n=0,bad=0,t=setTimeout(one,6000);function one(){if(n>1)return;n++;ask1(b,20000).then(function(j){clearTimeout(t);n=2;ok(j)},function(e){bad++;if(bad>1)no(e);else{clearTimeout(t);one()}})}one()})}
-const post=(fn,...a)=>(b=>/^plan(AppLoad|AppInit|Scan|ScanRooms|ScanLink|Fresh)$/.test(fn)?ask2(b):ask1(b,45000))(JSON.stringify({api:'plan',fn,args:a})).catch(x=>{const slow=x.name==='AbortError',e=Error(slow?'No answer. Look at the table before you tap again.':'No internet. Not saved.');if(!slow)e.net=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
+const post=(fn,...a)=>(b=>/^plan(AppLoad|AppInit|Scan|ScanRooms|ScanLink|Fresh)$/.test(fn)?ask2(b):ask1(b,45000))(JSON.stringify({api:'plan',fn,args:a})).catch(x=>{const slow=x.name==='AbortError',e=Error(slow?'No answer. Look at the table before you tap again.':'No internet. Not saved.');if(!slow)e.net=1;e.lost=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
 const NICE={BEV:'Soup and drinks',MAIN:'Main course',STARTER:'Starters',DESSERT:'Desserts',SNACKS:'Snacks',BREAD:'Breads',RICE:'Rice'},nice=c=>NICE[String(c).toUpperCase()]||String(c).charAt(0).toUpperCase()+String(c).slice(1).toLowerCase(),store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
 let WHO=[['Waiter-1','Ghanshyam'],['Waiter-2','Jagdish']],PEND=0,CHAIN=Promise.resolve(),SEEN=null,INIT=false,PASS='',TOK='',VER=0,cam=null,camMsg='',camBusy=false,lastC='',lastAt=0,OFF=0;
 const newTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');
@@ -256,6 +259,17 @@ function quick(what,d){PEND++;VER++;CHAIN=CHAIN.then(()=>post('planAppDo',ME.k,w
 /* important taps: wait for the server, then show the result */
 function sure(b,word,run,done){if(WAIT)return;WAIT=true;VER++;const old=b&&b.innerHTML;if(b){b.disabled=true;b.textContent=word}
  CHAIN=CHAIN.then(run).then(r=>{WAIT=false;net(true);done(r)},e=>{WAIT=false;if(e.net)net(false);if(b){b.disabled=false;b.innerHTML=old}toast(e.message,'bad');load()})}
+/* the screen goes on at once, the server follows in the same order. "Sending" stays on the screen until the server says yes; a failed one stays red until the waiter opens it */
+let SQ=[],SQN=0,LSENT={};
+const sqDraw=()=>{const e=$('#sq');e.hidden=!SQ.length;e.innerHTML=SQ.map(x=>x.fail?'<p class="bad"><span>'+esc(x.text)+': '+esc(x.fail)+'</span><button type="button" data-a="sqOpen" data-v="'+x.id+'">'+(x.back?'Open again':'OK')+'</button></p>':'<p>'+esc(x.text)+': sending…</p>').join('');redraw()};
+BUSYT=id=>SQ.some(x=>x.t===id&&!x.fail);
+function later(t,text,run,done,back,auto){const x={id:++SQN,t,text};SQ.push(x);PEND++;VER++;sqDraw();
+ CHAIN=CHAIN.then(run).then(r=>{net(true);PEND--;SQ=SQ.filter(y=>y!==x);if(r&&r.tables&&!PEND)take(r);const warn=done(r);if(warn)SQ.push({id:x.id,t:'',text,fail:warn});sqDraw();if(!PEND&&!(r&&r.tables))load()},
+  e=>{PEND--;if(e.net)net(false);toast(text+': '+e.message,'bad');if(auto&&auto())SQ=SQ.filter(y=>y!==x);else{x.fail=e.message;x.back=back}sqDraw();if(!PEND)load()})}
+/* only for saves the server keeps once: asked a second time when the first answer got lost */
+const twice=f=>f().catch(e=>{if(!e.lost)throw e;return f()});
+A.sqOpen=v=>{const x=SQ.find(y=>y.id===+v);if(!x)return;if(x.back&&x.back()===false)return;SQ=SQ.filter(y=>y!==x);sqDraw()};
+addEventListener('beforeunload',e=>{if(SQ.length)e.preventDefault()});
 const ref=i=>({row:i.id,key:i.key}),pickd=(l,st)=>l.filter(i=>i.st===st).map(ref),LOC=Object.assign({},A);
 const wrapQ=(k,what,mk)=>{A[k]=(v,b)=>{const d=mk(v);LOC[k](v,b);if(d)quick(what,d)}};
 [['water','water'],['plates','plates'],['leftNo','left'],['cleared','cleared'],['tready','tready'],['ask','ask'],['full','full'],['gone','gone']].forEach(x=>wrapQ(x[0],x[1],v=>({t:v})));
@@ -264,11 +278,15 @@ wrapQ('fAll','pick',()=>({items:D.tables.flatMap(t=>pickd(t.items,'ready'))}));
 A.one=v=>{const i=find(v),w=i.st==='ready'?'pick':'serve',d={t:cur().id,items:[ref(i)]};LOC.one(v);quick(w,d)};
 A.seat=v=>{const d={t:v,guest:S.f.sGuest||'',room:S.f.sRoom||'',book:S.f.sBook||'',guests:S.n};LOC.seat(v);quick('seat',d)};
 const cartItems=()=>Object.keys(S.cart).map(n=>({n,q:S.cart[n],note:S.notes[n]||''}));
-A.send=(v,b)=>{if(!Object.keys(S.cart).length)return go('tables/'+v+'/order');TOK=TOK||newTok();const room=S.f.oRoom||'';sure(b||$('[data-a="nsend"]'),'Sending…',()=>post('planAppDo',ME.k,'send',{t:v,items:cartItems(),room,token:TOK}),r=>{TOK='';S.cart={};S.notes={};['nTable','nRoom','nfind'].forEach(k=>delete S.f[k]);take(r);toast(say(tb(v)||{rs:1,id:v})+': sent to kitchen','good');go('tables')})};
-A.chg=(v,b)=>{const i=find(v),n=S.f.eDish;sure(b,'Changing…',()=>post('planAppDo',ME.k,'change',Object.assign(ref(i),{t:cur().id,dish:n})),r=>{S.edit=null;take(r);toast(r.msg,'good');draw()})};
-A.rem=(v,b)=>{const no=(S.f.eNote||'').trim(),y=S.f.eWhy;if(y==='Other'&&!no)return toast('Type the reason','bad');const i=find(v);sure(b,'Removing…',()=>post('planAppDo',ME.k,'remove',Object.assign(ref(i),{t:cur().id,why:y==='Other'?no:y+(no?': '+no:'')})),r=>{S.edit=null;take(r);toast(r.msg,'good');draw()})};
-A.sevaSend=(v,b)=>{if(!S.seva)return toast('Pick who it is','bad');const l=Object.keys(S.sq).map(n=>({n,q:S.sq[n]}));if(!l.length)return toast('Add an item first','bad');TOK=TOK||newTok();sure(b,'Sending…',()=>post('planAppDo',ME.k,'seva',{type:S.seva,name:S.f.sevaN||'',table:S.f.sevaTb||'',items:l,token:TOK}),r=>{TOK='';S.sq={};S.seva='';['sevaN','sevaTb'].forEach(k=>delete S.f[k]);take(r);toast(r.msg,'good');shut()})};
-A.sevaAsk=(v,b)=>{if(!S.seva)return toast('Pick who it is','bad');if(!S.f.sevaX)return toast('Pick a dish','bad');sure(b,'Sending…',()=>post('planAppDo',ME.k,'sevaAsk',{type:S.seva,name:S.f.sevaN||'',table:S.f.sevaTb||'',n:S.f.sevaX,q:S.xq||1}),r=>{S.f.sevaX='';S.xq=1;take(r);toast(r.msg,'good');draw()})};
+A.send=v=>{if(!Object.keys(S.cart).length)return go('tables/'+v+'/order');const room=S.f.oRoom||'',its=cartItems(),cart=S.cart,notes=S.notes,sig=JSON.stringify([v,room,its]),tok=LSENT.sig===sig?LSENT.tok:newTok(),name=say(tb(v)||{rs:1,id:v});LSENT={};
+ const put=()=>{if(Object.keys(S.cart).length){toast('Send or empty the open order first','bad');return false}S.cart=cart;S.notes=notes;if(v.charAt(0)==='T')S.f.nTable=v;S.f.nRoom=v.charAt(0)==='T'?room:v.replace('Room ','');LSENT={sig,tok};return true};
+ S.cart={};S.notes={};['nTable','nRoom','nfind','oRoom'].forEach(k=>delete S.f[k]);go('tables');
+ later(v,name,()=>twice(()=>post('planAppDo',ME.k,'send',{t:v,items:its,room,token:tok})),()=>{toast(name+': sent to kitchen','good')},()=>{if(!put())return false;go('tables');A.jump('nTable')},()=>!Object.keys(S.cart).length&&!S.f.nTable&&!S.f.nRoom&&put())};
+A.chg=v=>{const i=find(v),n=S.f.eDish,d=Object.assign(ref(i),{t:cur().id,dish:n});S.edit=null;draw();later(d.t,say(cur())+', '+i.n,()=>post('planAppDo',ME.k,'change',d),r=>{toast(r.msg,'good')})};
+A.rem=v=>{const no=(S.f.eNote||'').trim(),y=S.f.eWhy;if(y==='Other'&&!no)return toast('Type the reason','bad');const i=find(v),d=Object.assign(ref(i),{t:cur().id,why:y==='Other'?no:y+(no?': '+no:'')});S.edit=null;draw();later(d.t,say(cur())+', '+i.n,()=>post('planAppDo',ME.k,'remove',d),r=>{toast(r.msg,'good')})};
+A.sevaSend=()=>{if(!S.seva)return toast('Pick who it is','bad');const l=Object.keys(S.sq).map(n=>({n,q:S.sq[n]}));if(!l.length)return toast('Add an item first','bad');const d={type:S.seva,name:S.f.sevaN||'',table:S.f.sevaTb||'',items:l,token:newTok()},sq=S.sq;S.sq={};S.seva='';['sevaN','sevaTb'].forEach(k=>delete S.f[k]);shut();
+ later('Seva','Free Seva',()=>twice(()=>post('planAppDo',ME.k,'seva',d)),r=>{toast(r.msg,'good')},()=>{S.sq=sq;S.seva=d.type;S.f.sevaN=d.name;S.f.sevaTb=d.table;A.seva()})};
+A.sevaAsk=()=>{if(!S.seva)return toast('Pick who it is','bad');if(!S.f.sevaX)return toast('Pick a dish','bad');const d={type:S.seva,name:S.f.sevaN||'',table:S.f.sevaTb||'',n:S.f.sevaX,q:S.xq||1};S.f.sevaX='';S.xq=1;draw();later('','Free Seva, '+d.n,()=>post('planAppDo',ME.k,'sevaAsk',d),r=>{toast(r.msg,'good')},()=>{S.seva=d.type;S.f.sevaN=d.name;S.f.sevaTb=d.table;S.f.sevaX=d.n;S.xq=d.q;A.seva()})};
 /* test link only: no test cashier and no manager page exist */
 Object.keys(DEMO).forEach(k=>delete DEMO[k]);
 DEMO.cash=()=>{const t=D.tables.find(t=>t.state==='ordered'&&!t.rs&&!live(t).length&&(pay(t)||[])[0]==='unpaid');if(!t)return toast('No table is waiting for the bill');sure(null,'',()=>post('planAppDo',ME.k,'paid',{t:t.id}),r=>{take(r);toast(say(t)+': bill paid','good');shut();draw()})};
@@ -309,7 +327,9 @@ A.ppl=v=>{S.scan.n=Math.max(S.scan.min,Math.min(S.scan.max,S.scan.n+ +v));draw()
 vQr=()=>{const q=S.scan,f=q.fit[q.n]||{items:[],cut:[]},free=q.meal&&!q.shut&&!q.half,row=(l,x)=>l.map(i=>'<li><div class="g"><b>'+esc(i.q)+' × '+esc(i.n)+'</b>'+(x?'<small>'+x+'</small>':'')+'</div></li>').join(''),can=free&&f.items.length||q.ext.length;
  return wrap(head(esc(q.place),esc(q.name)+', '+esc(q.plan)+' plan'),mon(q.paid?'paid':'plan',q.paid?'Paid '+rs(q.paid):'Meal plan',q.paid?(free?'For extra food. The rest is in the meal plan.':'For extra food'):'Nothing to pay')+(q.shut?'<p class="ask">'+esc(q.shut)+'</p>':'')+(q.half?'<p class="ask">The free food is already with the kitchen. The paid food is still to send.</p>':'')+
  '<ul class="dl">'+(free?'<li><div class="g"><b>People eating</b><small>'+q.max+' in the booking'+(q.ch?' ('+pl(q.ad,'adult')+', '+pl(q.ch,'child','children')+')':'')+'</small></div><div class="sg"><button type="button" class="pm" data-a="ppl" data-v="-1" aria-label="One less"'+(q.n<=q.min?' disabled':'')+'>−</button><b>'+q.n+'</b><button type="button" class="pm ad" data-a="ppl" data-v="1" aria-label="One more"'+(q.n>=q.max?' disabled':'')+'>+</button></div></li>'+row(f.items):'')+row(q.ext,'Extra, paid')+'</ul>'+(free&&f.cut.length?'<p class="ask">Taken out: '+esc(f.cut.join(', '))+'. Limit for '+pl(q.n,'person','people')+'.</p>':'')+(q.note?'<p class="ask">Guest note: '+esc(q.note)+'</p>':'')+(q.voice?'<p class="lead">The voice note goes to the kitchen too.</p>':''),can?btn('kitchen',q.code,'Send to kitchen','green'):'')};
-A.kitchen=(v,b)=>{const q=S.scan,n=q.n;sure(b,'Sending to kitchen…',()=>post('planScanSend',PASS,q.code,n).then(r=>{if(r.paid)post('planScanDone',PASS,q.code).catch(()=>{});return post('planAppLoad',ME.k).then(x=>[r,x],()=>[r,null])}),x=>{if(x[1])take(x[1]);const m=x[0].msg||[];toast(m.length?m[0]:q.place+': sent to kitchen',m.length?'bad':'good');go('tables');rooms()})};
+A.kitchen=()=>{const q=S.scan,n=q.n,p=PASS;let first=true;S.scan=null;go('tables');
+ later('T'+((/\d+/.exec(q.place)||[])[0]),q.place,()=>twice(()=>{const f=first;first=false;return post('planScanSend',p,q.code,n).catch(e=>{if(!f&&/already used/.test(e.message))return{msg:[],paid:q.paid?1:0};throw e})}),
+  r=>{if(r.paid)post('planScanDone',p,q.code).catch(()=>{});rooms();const m=(r.msg||[])[0];if(!m)toast(q.place+': sent to kitchen','good');return m},()=>{S.scan=q;go('scan/qr')})};
 function liveStart(){fresh();GEN++;MENU.length=ROOMS.length=0;Object.keys(STAY).forEach(k=>delete STAY[k]);D={tables:[],qrs:[],used:{},rooms:{},blank:[],reqs:[]};S.on=false;S.meal='';gate();route();
  setInterval(()=>{if(!document.hidden)load()},6000);const fr=()=>{if(!document.hidden&&S.on)post('planFresh').catch(()=>{})};setInterval(fr,46000);setInterval(()=>{if(!document.hidden&&S.on)rooms()},20000);setInterval(look,160);
  document.addEventListener('visibilitychange',()=>{camSync();if(!document.hidden){load();if(S.on)rooms()}})}
