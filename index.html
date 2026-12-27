@@ -626,7 +626,7 @@ return '<svg class="bg" viewBox="0 0 300 520" preserveAspectRatio="xMidYMax slic
 '<div class="brandk" style="top:40px;color:#f3e3b5;opacity:.8">ZEN MANALI · BY KEEKOO</div><div class="card" style="background:rgba(255,255,255,.07);border:0.5px solid rgba(243,227,181,.25);color:#f5efe0">'+KC_CUP('#c9a861')+'<h3>Goodnight from the mountains</h3><p style="opacity:.85">The fire is low, the pots are resting, and our chefs are already dreaming of tomorrow\'s breakfast.</p><div class="lbl" style="opacity:.7">FRESH FOOD IN</div><div class="cd" id="kcCd" style="color:#f3e3b5"></div><p style="margin-top:6px;opacity:.85">Menu opens at <b style="color:#f3e3b5">8:00 AM</b></p></div>';}
 const kitchenClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const kitchenClose=23*60;
-const kitchenOrderCutoff=22*60+58;
+const kitchenOrderCutoff=22*60+50;
 let kitchenServerTime=0,kitchenReceivedAt=0,kitchenReady=false;
 function kitchenNow(){return kitchenServerTime?kitchenServerTime+performance.now()-kitchenReceivedAt:Date.now()}
 function kitchenMinute(){const [h,m]=kitchenClock.format(kitchenNow()).split(':').map(Number);return h*60+m}
@@ -637,11 +637,11 @@ if(closed||orderingEnded){
 $('#login').style.display='none';
 if($('#sheet').dataset.checkout){closeCart();$('#box').replaceChildren()}}
 if(closed){
-if(!screen){screen=document.createElement('div');screen.className='kc';screen.setAttribute('role','alert');screen.innerHTML=kcHtml(now>=300&&now<480);screen.querySelector('h3').textContent='Kitchen closed';document.body.appendChild(screen);screen.style.display='block'}
+if(!screen){screen=document.createElement('div');screen.className='kc';screen.setAttribute('role','alert');screen.innerHTML=kcHtml(now>=300&&now<480);screen.querySelector('h3').textContent='Kitchen closed';document.body.appendChild(screen);screen.style.setProperty('display','block',/^T\d/i.test(ROOM)?'important':'')}
 const left=(480-now+1440)%1440;$('#kcCd').textContent=Math.floor(left/60)+'h '+String(left%60).padStart(2,'0')+'m';
 }else if(screen){location.reload()}
 const remaining=kitchenClose-now;
-if(!closed&&remaining<=30){if(!warning){warning=document.createElement('div');warning.className='kwarn';warning.setAttribute('role','status');document.body.prepend(warning)}warning.textContent=orderingEnded?'Ordering has ended for tonight. Kitchen closes at 11 PM IST.':'Kitchen closes at 11 PM IST.';warning.style.display='block'}else if(warning){warning.remove()}
+if(!closed&&remaining<=30){if(!warning){warning=document.createElement('div');warning.className='kwarn';warning.setAttribute('role','status');document.body.prepend(warning)}warning.textContent=orderingEnded?'Ordering has ended for tonight. Kitchen closes at 11:00 pm.':'Last orders 10:50 pm. Kitchen closes at 11:00 pm.';warning.style.display='block'}else if(warning){warning.remove()}
 return !closed}
 function kitchenAllowsOrder(){if(!ROOM)return true;if(!kitchenUI())return false;if(kitchenMinute()>=kitchenOrderCutoff){toastMsg('Ordering has ended for tonight.');return false}if(kitchenReady)return true;toastMsg('Could not confirm kitchen availability. Please reload or call reception.');return false}
 let kitchenTimer;
@@ -668,7 +668,7 @@ function when(){const h=Number(kitchenClock.format(kitchenNow()).split(':')[0]),
 function kst(){const k=q('#gxKst'),m=kitchenMinute();k.className='gx-st';
  if(m<480||m>=kitchenClose){k.textContent='Kitchen closed · opens 8 am';k.classList.add('off')}
  else if(m>=kitchenOrderCutoff){k.textContent='Ordering ended for tonight';k.classList.add('off')}
- else if(kitchenClose-m<=30){k.textContent='Closing soon · last orders 10:58 pm';k.classList.add('warn')}
+ else if(kitchenClose-m<=30){k.textContent='Closing soon · last orders 10:50 pm';k.classList.add('warn')}
  else if(m<660){k.textContent='Breakfast till 11 am · kitchen till 11 pm'}
  else k.textContent='Kitchen open · till 11 pm'}
 function tick(){when();kst()}tick();setInterval(tick,30000);
