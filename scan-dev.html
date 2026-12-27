@@ -67,7 +67,7 @@ $('#jobs').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||busy)return;c
 addEventListener('beforeunload',e=>{if(JOBS.some(j=>j.c==='info'))e.preventDefault()});
 function send(){const o=O;if(!o)return;const j={c:'info',t:o.place+': sending to kitchen…'};SENT[o.code]=1;delete PRE[o.code];JOBS=[j].concat(JOBS.filter(x=>x.c!=='ok')).slice(0,4);jobs();say('');cam();
  const go=n=>call('planScanSend',o.code).catch(e=>{if(/^No internet/.test(e.message)&&n<1)return new Promise(r=>setTimeout(r,1500)).then(()=>go(n+1));if(n&&/already used/.test(e.message))return{place:o.place,no:'',msg:[],paid:o.paid?1:0};throw e});   // the server sends a QR only once, so asking again is safe
- go(0).then(r=>{j.c=r.msg.length?'err':'ok';j.t=r.place+': sent to the kitchen'+(r.no?', order '+r.no:'')+(r.msg.length?'. '+r.msg.join(' '):'');jobs();if(r.paid)call('planScanDone',o.code).catch(()=>{})})
+ go(0).then(r=>{j.c=r.msg.length?'err':'ok';j.t=r.place+': sent to the kitchen'+(r.no?', order '+r.no:'')+(r.msg.length?'. '+r.msg.join(' '):'');jobs();call('planScanDone',o.code).catch(()=>{})})
  .catch(e=>{j.c='err';j.t=o.place+' NOT sent: '+e.message;if(!/already used|changed this order/.test(e.message))j.o=o;jobs();pre();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}})}
 function board(){return call('planScanBoard').then(b=>{$('#top').textContent='🚶 '+b.waiter;const a=$('#back');a.href=b.back;a.hidden=false})}
 $('#f').onsubmit=e=>{e.preventDefault();const c=$('#c').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){say('Please type all 8 letters.','err');return}$('#c').blur();open(c)};
