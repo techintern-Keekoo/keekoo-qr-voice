@@ -273,7 +273,10 @@ body:not(.gx-menu) #offStrip{display:none!important}
 <script>
 // Same Apps Script web app as before (menu, login, orders -> KDS, voice notes).
 const API='https://script.google.com/macros/s/AKfycbzEEPwyQK2GU2_QaPstoUzwXfIPn-L5BtRnsKV1UwmwZO7nUdjjYZ53y3GTFschaJYNhA/exec';
+/* 27 Dec: no answer in 12 s, or a Google error page instead of an answer = ask again, 3 times in all */
+function apiRead(body,left){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);return fetch(API,{method:'POST',body:JSON.stringify(body),signal:c.signal}).then(r=>r.json()).then(j=>{clearTimeout(t);if(!j||j.ok===false)throw new Error(j&&j.error||'No answer');return j}).catch(e=>{clearTimeout(t);if(left>0)return new Promise(z=>setTimeout(z,800)).then(()=>apiRead(body,left-1));throw e})}
 function api(body,tries){tries=tries===undefined?(body.api==='order'?0:1):tries; // orders never auto-retry (no double orders)
+if(/^(menu|menuTimed|payMode)$/.test(body.api))return apiRead(body,2); // 27 Dec: only reading, so it is safe to ask again
 return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json(),e=>{if(tries>0)return new Promise(z=>setTimeout(z,1200)).then(()=>api(body,tries-1)).then(j=>({ok:true,...j}));throw new Error('Network problem. Please check your connection and try again.')})
 .then(j=>{if(!j.ok)throw new Error(j.error||'Please try again.');return j})}
 
@@ -648,10 +651,13 @@ if(ROOM){syncKitchenScreen();document.addEventListener('visibilitychange',()=>{i
 const PAY_ON=String(QS.get('on')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,30),PAY_AMT=Number(QS.get('amt'))||0;
 if(TXN&&ROOM&&QS.get('st')==='ORDERED'&&PAY_ON){window.__payEarly=1;$('#sheet').style.display='flex';try{localStorage.removeItem('qrCart')}catch(e){}
  cookScreen(PAY_ON,PAY_AMT?'Paid '+rs2(PAY_AMT)+' (incl. GST)':'Payment successful',()=>{closeCart();try{history.replaceState(null,'',location.pathname+'?room='+encodeURIComponent(ROOM)+(KEY?'&k='+encodeURIComponent(KEY):''))}catch(e){}},true)}
-const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{PAY=!!j.pay;DISC=!!j.disc;kitchenServerTime=Number(j.kitchen&&j.kitchen.serverNow)||0;kitchenReceivedAt=performance.now();kitchenReady=!!j.kitchen;if(!syncKitchenScreen()||kitchenMinute()>=kitchenOrderCutoff)return;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
+const MAPPAGE='table.html'; /* meal plan page for tables, only when the MAP switch is ON */
+if(MAPPAGE&&/^T\d/i.test(ROOM)){let on=/^QRMAP/.test(TXN);try{on=on||(!TXN&&localStorage.getItem('qrPlan')==='1')}catch(e){}if(on)location.replace(MAPPAGE+location.search)}
+const payModeP=ROOM?api({api:'payMode',room:ROOM}).then(j=>{const mp=!!j.plan&&/^T\d/i.test(ROOM);try{mp?localStorage.setItem('qrPlan','1'):/^T\d/i.test(ROOM)&&localStorage.removeItem('qrPlan')}catch(e){}if(mp&&MAPPAGE&&!TXN){location.replace(MAPPAGE+location.search);return}PAY=!!j.pay;DISC=!!j.disc;kitchenServerTime=Number(j.kitchen&&j.kitchen.serverNow)||0;kitchenReceivedAt=performance.now();kitchenReady=!!j.kitchen;if(!syncKitchenScreen()||kitchenMinute()>=kitchenOrderCutoff)return;if(DISC&&getGuest()&&!gTok()&&!getGuest().skip){const g=getGuest();$('#gName').value=g.name||'';$('#gPhone').value=g.phone||'';$('#login').style.display='flex'}}).catch(()=>{}):Promise.resolve();
 try{const c=JSON.parse(localStorage.getItem('qrMenuV2')||'null');if(c&&c.m&&Date.now()-c.t<6048e5){const hm=kitchenMinute(),mm=x=>{const[a,b]=String(x).split(':').map(Number);return a*60+b};loadMenu(c.m.map(r=>{if(!r.hours)return r;const w=String(r.hours).split('-');return Object.assign({},r,{open:hm>=mm(w[0])&&hm<mm(w[1])})}));render()}}catch(e){}
 if(TXN&&ROOM&&all.length){window.__payStarted=1;payResult()} /* FAST PAY 2: check the payment now (menu from the phone copy), not after the menu reload */
-window.__menuFresh=api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{try{localStorage.setItem('qrMenuV2',JSON.stringify({t:Date.now(),m:j.menu}))}catch(e){}loadMenu(j.menu);return payModeP}).then(()=>{render();if(!window.__payStarted)payResult()}).catch(()=>{$('#list').innerHTML='<div class="empty">Menu could not load. Please call reception.</div>'});
+window.__menuFresh=api({api:'menuTimed'}).catch(()=>api({api:'menu'})).then(j=>{try{localStorage.setItem('qrMenuV2',JSON.stringify({t:Date.now(),m:j.menu}))}catch(e){}loadMenu(j.menu);render();return payModeP}).then(()=>{render();if(!window.__payStarted)payResult()}).catch(()=>{if(all.length)return; /* the saved menu stays */
+$('#list').innerHTML='<div class="empty">The menu did not load. Please check your internet.<br><button type="button" onclick="location.reload()" style="min-height:48px;margin-top:14px;padding:0 26px;border:0;border-radius:12px;background:#0D1B2E;color:#fff;font:inherit;font-weight:700">Try again</button><br><br>Or call reception.</div>'});
 </script><script>
 /* ===== V2 connector: login -> Guest services -> Food (live menu) / Activities / Heater ===== */
 (function(){
