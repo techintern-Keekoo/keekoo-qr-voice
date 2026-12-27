@@ -366,6 +366,8 @@ const web=(fn,a,again)=>(b=>/^plan(Warm|Open|Refresh|BillTo)$/.test(fn)?ask2(b):
 const LOCK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const WHY={out:'This stay is checked out, so the menu is closed. Thank you for staying with us.'};
 const MEAL={breakfast:'Breakfast',dinner:'Dinner'},ST={NEW:'Sent to kitchen',ACCEPTED:'Being prepared',READY:'Ready',PICKED:'On its way',SERVED:'Served',WAIT:'Show QR to waiter'};
+/* MAP / CP is only at the table: a room QR shows the normal menu and never a word about the meal plan */
+function roomPlain(s){if(s&&s.room&&!/^Table/.test(s.room)){s.plan='';s.note='';s.free=false;s.days=[];s.orders=(s.orders||[]).filter(o=>o.meal==='extra')}return s}
 const SAY={table:p=>'<b>Your '+(p==='MAP'?'breakfast and dinner are':'breakfast is')+' served only at the restaurant table.</b> Please scan the QR on any table to order '+(p==='MAP'?'them':'it')+'. In the room you can order from the full menu below.',notin:()=>'<b>Your check-in is not complete yet.</b> Please ask reception, then your included meals open here. You can still order below.',number:()=>'Your included meals open with the mobile number given at check-in. Please log in with that number, or ask reception. You can still order below.',noplan:()=>'We could not see a meal plan on your booking. Please ask reception. You can still order below.'};
 let NOTE='',CLOCK='',OFF=0,AT=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9-]/g,''),G=null,S=null,DAY='',ML='',inc={},ext={},agreed={},MENU=[],CUR=0,full=false,busy=false,tok='',TXN=(new URLSearchParams(location.search).get('txn')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 /* ---- time ---- */
@@ -498,7 +500,7 @@ function kcTick(){let s=$('.kc');const m=KOFF===null?720:(istM()+KOFF+1440)%1440
  const l=(480-m+1440)%1440;$('#kcCd').textContent=Math.floor(l/60)+'h '+String(l%60).padStart(2,'0')+'m'}
 setInterval(kcTick,20000);
 const TITLE=$('#title').innerHTML;
-function start(s){S=s;EAT=eatMem(s);$$('.tst').forEach(e=>{e.textContent=s.real?'Test link. Orders and payments here are REAL':'Test link, not for real guests';e.classList.toggle('live',!!s.real)});OFF=s.now-istM();inc={};ext={};agreed={};tok='';full=!s.days.length;DAY=s.days.length?s.days[0].ymd:'';ML='';pickMeal();loadMenu(s.paid);
+function start(s){S=roomPlain(s);EAT=eatMem(s);$$('.tst').forEach(e=>{e.textContent=s.real?'Test link. Orders and payments here are REAL':'Test link, not for real guests';e.classList.toggle('live',!!s.real)});OFF=s.now-istM();inc={};ext={};agreed={};tok='';full=!s.days.length;DAY=s.days.length?s.days[0].ymd:'';ML='';pickMeal();loadMenu(s.paid);
  $('#roomTag').textContent=here();$('#title').innerHTML=isT()?'Dine-In <em>Menu</em>':TITLE;$('#gxBack').textContent=isT()?'← Log out':'← Services';
  $('#eta').textContent=s.free?(s.plan==='MAP'?'Breakfast and dinner included':'Breakfast included'):isT()?'Served at your table':'Delivered in ~30 min';$('#gxSub').textContent='Welcome, '+s.name+'. Everything for your stay, in one place';
  $('#gxFoodS').textContent='In-room dining, pay online';
@@ -615,7 +617,7 @@ function cart(err){const b=bill(),e=nExt(),c=$('#box .cscroll'),top=c?c.scrollTo
  '<div class="cfoot"><div class="cpay"><span>To pay</span><b>'+rs2(b.total)+'</b></div>'+(err?'<div class="note err" role="alert">'+esc(err)+'</div>':'')+'<button class="btn" id="place">'+(e?LOCK+'Pay '+rs2(b.total):'Generate QR')+'</button><div class="note">'+(e?(S.real?'Secure payment by PayU':'Test link: no real payment'):'Included in your plan. Show the QR to your waiter.')+'</div></div>';
  $('#sheet').style.display='flex';$('#box .cscroll').scrollTop=top;$('#more').onclick=slideOut;$('#place').onclick=place;$('#notes').oninput=e=>{NOTE=e.target.value;tok=''};if(VOX)VOX.bind()}
 const token=()=>tok||(tok=(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,30));
-const refresh=s=>{if(s&&s.ok){s.paid=S.paid;s.gst=S.gst;S=s;OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();
+const refresh=s=>{if(s&&s.ok){s.paid=S.paid;s.gst=S.gst;S=roomPlain(s);OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();
  const t=S.days.find(d=>d.ymd===S.today),ok=t?t.meals:[];Object.keys(inc).forEach(k=>{if(ok.indexOf(k.split('|')[0])<0){delete inc[k];tok=''}});if(S.days.length&&ML)spread()}};
 const pack=()=>{const m={};Object.keys(inc).forEach(k=>{const p=k.split('|');(m[p[0]]=m[p[0]]||{})[p[1]]=inc[k]});const k=Object.keys(m)[0];return S.free?{date:S.today,meals:m,people:k?nP(k):0,fresh:k?nw(k):0}:{}};
 const items=()=>Object.keys(ext).map(n=>({name:n,qty:ext[n]}));
