@@ -335,6 +335,8 @@ a.gx-opt[aria-disabled]{opacity:.55}
 @keyframes mcin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.dsw button,.mgo{transition:none}}
 @media (max-width:350px){.mic{display:none}.mnm strong{font-size:22px}}
+
+.add.on{background:var(--green);color:#fff;border-color:var(--green);letter-spacing:0}.add.off{color:var(--navy);letter-spacing:0}
 </style></head><body>
 <div class="tst">Test link, not for real guests</div>
 <header><div class="brand">ZEN MANALI · BY KEEKOO STAYS</div><h1 id="title">In-Room <em>Dining</em></h1><div class="chips"><span class="chip" id="roomTag"></span><span class="chip" id="eta">Delivered in ~30 min</span></div>
@@ -510,21 +512,26 @@ const day=()=>S.days.find(d=>d.ymd===DAY),its=m=>S.menu.items.filter(i=>i.day===
 const today=()=>DAY===S.today,key=(m,d)=>m+'|'+d;
 /* ---- how many people are eating now (MAP / CP at a table) ---- */
 let EAT={};const EK='planEat',eatMem=s=>{try{const e=JSON.parse(localStorage.getItem(EK)||'null');return e&&e.d===s.today&&e.k===s.room.replace(/^Table \d+, /,'')?e.m:{}}catch(e){return {}}};
-const nP=m=>S.free?Math.max(EAT[m||ML]||0,S.eat[m||ML]||0):0,canInc=()=>S.free&&!!S.days.length&&today()&&!!ML&&open();
-function askPeople(then){const min=Math.max(1,S.eat[ML]||0),cur=nP(),meal=MEAL[ML].toLowerCase();sheet('<div class="ask"><p>Your '+meal+' is included</p><h3>How many people are eating now?</h3><div class="ppl" role="group" aria-label="People eating">'+Array.from({length:S.guests},(_,i)=>'<button type="button" data-n="'+(i+1)+'"'+(i+1<min?' disabled':'')+' aria-pressed="'+(i+1===cur)+'">'+(i+1)+'</button>').join('')+'</div><p>Your booking has '+S.guests+(S.guests===1?' person':' people')+(S.ch?' ('+S.ad+(S.ad===1?' adult':' adults')+' + '+S.ch+(S.ch===1?' child':' children')+')':'')+'.'+(min>1?' '+min+' are already eating.':S.guests>1?' Others can join later.':'')+'</p><p class="note">An extra friend can order from the full menu.</p></div>');
+/* came = people of earlier orders of this meal. EAT = {b: came when asked, n: new people}: a new visit is asked again */
+const came=m=>S.eat[m||ML]||0,eAsk=m=>{const e=EAT[m||ML];return!S.free?null:came(m)>=S.guests?{b:came(m),n:0}:e&&e.b===came(m)?e:null},nw=m=>(eAsk(m)||{n:0}).n,nP=m=>eAsk(m)?came(m)+nw(m):0,
+ canInc=()=>S.free&&!!S.days.length&&today()&&!!ML&&open();
+function askPeople(then){const c=came(),l=S.guests-c,cur=eAsk()?nw():-1,meal=MEAL[ML].toLowerCase();sheet(c?'<div class="ask"><p>'+c+' of '+S.guests+' people already came</p><h3>How many new people?</h3><div class="ppl" role="group" aria-label="New people">'+Array.from({length:l+1},(_,i)=>'<button type="button" data-n="'+i+'" aria-pressed="'+(i===cur)+'">'+i+'</button>').join('')+'</div><p>Only '+l+(l===1?' person':' people')+' left in your booking.</p><p class="note">Tap 0 if the same people want more food.</p></div>':'<div class="ask"><p>Your '+meal+' is included</p><h3>How many people are eating now?</h3><div class="ppl" role="group" aria-label="People eating">'+Array.from({length:S.guests},(_,i)=>'<button type="button" data-n="'+(i+1)+'" aria-pressed="'+(i+1===cur)+'">'+(i+1)+'</button>').join('')+'</div><p>Your booking has '+S.guests+(S.guests===1?' person':' people')+(S.ch?' ('+S.ad+(S.ad===1?' adult':' adults')+' + '+S.ch+(S.ch===1?' child':' children')+')':'')+'.'+(S.guests>1?' Others can join later.':'')+'</p><p class="note">An extra friend can order from the full menu.</p></div>');
  $('#box .ppl').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;setEat(+b.dataset.n);closeS();if(then)then()}}
-function setEat(n){EAT[ML]=n;tok='';try{localStorage.setItem(EK,JSON.stringify({d:S.today,k:S.room.replace(/^Table \d+, /,''),m:EAT}))}catch(e){}
- its().forEach(i=>{while(i.lim&&inc[key(ML,i.dish)]&&left(i)<0)put(inc,key(ML,i.dish),-1)});draw()}
+const eatSave=()=>{try{localStorage.setItem(EK,JSON.stringify({d:S.today,k:S.room.replace(/^Table \d+, /,''),m:EAT}))}catch(e){}};
+function setEat(n){EAT[ML]={b:came(),n};tok='';eatSave();
+ spread();draw()}
+/* the guest only picks dishes. How many: one for each new person, soup / tea / dessert never above the plan, shared between the dishes picked */
+const free=i=>Math.max(0,i.lim*nP()-used(i.sec)),chosen=sec=>its().filter(i=>i.sec===sec&&inc[key(ML,i.dish)]);
+function spread(){if(!today()||!eAsk())return;const p=Math.min(20,Math.max(1,nw())),done={};its().forEach(i=>{const k=key(ML,i.dish);if(!i.lim){if(inc[k])inc[k]=p;return}if(done[i.sec])return;done[i.sec]=1;
+  const g=Object.keys(inc).filter(x=>chosen(i.sec).some(z=>key(ML,z.dish)===x)),a=free(i);while(g.length>a)delete inc[g.pop()];const t=Math.max(g.length,Math.min(a,p));g.forEach((x,j)=>{inc[x]=Math.floor(t/g.length)+(j<t%g.length?1:0)})})}
 const used=sec=>today()?S.orders.reduce((a,o)=>a+(o.meal===ML&&o.sec===sec?o.qty:0),0):0;
-const picked=sec=>its().reduce((a,i)=>a+(i.sec===sec?inc[key(ML,i.dish)]||0:0),0);
-const left=i=>i.lim?i.lim*nP()-used(i.sec)-picked(i.sec):20-(inc[key(ML,i.dish)]||0);
 const late=()=>today()&&ML==='breakfast'&&nowM()>mins(S.menu.time.breakfast[1]);
 function open(){if(!today())return false;const m=nowM(),t=S.menu.time[ML];return m>=mins(t[0])&&(late()||m<mins(t[1]))}
 const paidOf=dish=>{const i=S.menu.items.find(z=>z.dish===dish&&z.paid);return i&&S.paid.find(p=>p.name.trim().toLowerCase()===i.paid.toLowerCase()&&p.price>0)};
 /* dishes always show the normal price: the discount comes off the whole bill, on every bill */
 const strip=()=>S.disc.pct?'<div class="offstrip"><span class="ic">'+S.disc.pct+'%</span><div><b>'+S.disc.pct+'% off your whole bill</b><br>'+esc(S.disc.label)+'. You get it on every order you pay for.</div></div>':'';
 const step=(a,n)=>n?'<div class="qty"><button data-a="'+a+'" data-s="-1" aria-label="One less">−</button><span>'+n+'</span><button data-a="'+a+'" data-s="1" aria-label="One more">+</button></div>':'<button class="add" data-a="'+a+'" data-s="1">ADD</button>';
-const who=()=>'one for each person';
+const who=()=>'one for each person',pick=(a,q)=>q?'<button class="add on" data-a="'+a+'" data-s="-1" aria-pressed="true">✓ Added</button>':step(a,0);
 /* ---- meal card: name, time, opens in / open now, and what the guest can do ---- */
 const SVGO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
  MIC={breakfast:SVGO+'<path d="M12 3v3M5.2 6.2l2 2M18.8 6.2l-2 2M3 14h3M18 14h3M7.5 14a4.5 4.5 0 0 1 9 0M3 18.5h18"/></svg>',dinner:SVGO+'<path d="M4 16.5h16M5.5 16.5a6.5 6.5 0 0 1 13 0M12 10V8.2M10.6 8.2h2.8M3 20h18"/></svg>'};
@@ -544,11 +551,12 @@ function drawPlan(){const P=$('#plan');
  const d=day(),op=open(),sec=[];its().forEach(i=>{if(sec.indexOf(i.sec)<0)sec.push(i.sec)});
  let h=wait()+'<div class="dsw" role="group" aria-label="Day">'+S.days.map(x=>'<button type="button" data-day="'+x.ymd+'" aria-pressed="'+(x.ymd===DAY)+'"><b>'+(x.ymd===S.today?'Today':'Tomorrow')+'</b><small>'+fmt(x.ymd,{weekday:'short',day:'numeric',month:'short'})+'</small></button>').join('')+'</div>'+
  (d.meals.length>1?'<div class="dsw msw" role="group" aria-label="Meal">'+d.meals.map(m=>'<button type="button" data-meal="'+m+'" aria-pressed="'+(m===ML)+'">'+MIC[m]+'<b>'+MEAL[m]+'</b></button>').join('')+'</div>':'')+mealCard();
- if(op&&nP())h+='<div class="pxbar"><span><b>'+nP()+' of '+S.guests+(S.guests===1?' person':' people')+'</b> eating now</span>'+(S.guests>1?'<button type="button" id="ppl">Change</button>':'')+'</div>';
- h+=sec.map(n=>{const g=its().filter(i=>i.sec===n),l=g[0].lim,ask=op&&!nP(),tot=l*(op&&nP()?nP():S.guests),rem=tot-used(n)-picked(n);
-  const sub=!l?'Included. Order as much as you like.':!op||ask?'Included. One for each person.':rem>0?'<b>'+rem+' of '+tot+' left</b>, '+who()+'.':'<b>All '+tot+' used.</b> You can add more for a charge.';
+ if(op&&came())h+='<div class="pxbar"><span><b>'+came()+' of '+S.guests+(S.guests===1?' person':' people')+' already came</b>'+(came()>=S.guests?'':', '+(eAsk()?nw()+' new':S.guests-came()+' left'))+'</span>'+(came()<S.guests&&eAsk()?'<button type="button" id="ppl">Change</button>':'')+'</div>';
+ else if(op&&nP())h+='<div class="pxbar"><span><b>'+nP()+' of '+S.guests+(S.guests===1?' person':' people')+'</b> eating now</span>'+(S.guests>1?'<button type="button" id="ppl">Change</button>':'')+'</div>';
+ h+=sec.map(n=>{const g=its().filter(i=>i.sec===n),l=g[0].lim,ask=op&&!nP(),tot=l&&op&&!ask?free(g[0]):0,rem=tot-(op?chosen(n).length:0);
+  const sub=!l?'Included. Tap what you want to eat.':!op||ask?'Included. One for each person.':tot<1?'<b>All used.</b> You can add more for a charge.':'<b>'+tot+' '+unit(n,tot)+' in your plan</b>, '+who()+'.';
   return '<h2>'+esc(n)+'</h2><p class="psub">'+sub+'</p>'+g.map(i=>{const k=key(ML,i.dish),q=inc[k]||0,p=paidOf(i.dish),x=l&&p&&ext[p.name]||0;
-   return '<div class="item"><div class="info"><div class="n">'+esc(i.dish)+'</div>'+(l&&rem<=0&&!q&&op&&!ask?'<div class="xt">'+(p?'Extra '+rs(p.price)+' + GST':'Ask our team for extra')+'</div>':'<div class="inc">Included</div>')+(x?'<div class="xt">+'+x+' extra, '+rs(p.price*x)+'</div>':'')+'</div>'+(op?step('i|'+esc(i.dish),q+x):'')+'</div>'}).join('')}).join('');
+   return '<div class="item"><div class="info"><div class="n">'+esc(i.dish)+'</div>'+(l&&rem<=0&&!q&&op&&!ask?'<div class="xt">'+(p?'Extra '+rs(p.price)+' + GST':'Ask our team for extra')+'</div>':'<div class="inc">Included'+(q?l?', '+q+' '+unit(n,q):', for '+(q===1?'1 person':q+' people'):'')+'</div>')+(x?'<div class="xt">+'+x+' extra, '+rs(p.price*x)+'</div>':'')+'</div>'+(op?x?step('i|'+esc(i.dish),q+x):pick('i|'+esc(i.dish),q):'')+'</div>'}).join('')}).join('');
  const my=today()?S.orders.filter(o=>o.meal===ML||o.meal==='extra'):[];if(my.length)h+=mine(my);
  P.innerHTML=h+'<button class="full" id="fullB" aria-expanded="'+full+'"><span><b>Full food menu</b><small>Starters, snacks, mains and more. Paid separately.'+(S.disc.pct?' '+S.disc.pct+'% off your whole bill.':'')+'</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'}
 const mine=o=>'<div class="done"><h3>Already ordered today</h3>'+o.map(x=>'<div class="row"><span>'+x.qty+' × '+esc(x.dish)+(x.meal==='extra'?' (extra)':'')+(many()?'<small> '+esc(/^Table/.test(x.room)?x.room:'Room '+x.room)+'</small>':'')+'</span><span>'+esc(ST[String(x.status).toUpperCase()]||x.status)+'</span></div>').join('')+'</div>';
@@ -562,17 +570,18 @@ function drawFull(){$('#fullMenu').hidden=!full;if(!full)return;const q=$('#q').
 /* ---- cart ---- */
 const nInc=()=>Object.values(inc).reduce((a,b)=>a+b,0),nExt=()=>Object.values(ext).reduce((a,b)=>a+b,0),price=n=>(S.paid.find(p=>p.name===n)||{}).price||0;
 function bill(){const f=Object.keys(ext).reduce((a,n)=>a+Math.round(price(n)*100)*ext[n],0),d=Math.round(f*S.disc.pct/100),h=Math.round((f-d)*S.gst/200);return{food:f/100,disc:d/100,half:h/100,total:(f-d+2*h)/100}}
-function bar(){const n=nInc()+nExt(),b=bill();$('#cartbar').style.display=n?'flex':'none';$('#cbN').textContent=n;$('#cbT').textContent=nExt()?rs(b.food):'Included';$('#cbS').textContent=n+(n===1?' item':' items')+(nExt()?', taxes on next step':', nothing to pay')}
+function bar(){const n=Object.keys(inc).length+nExt(),b=bill();$('#cartbar').style.display=n?'flex':'none';$('#cbN').textContent=n;$('#cbT').textContent=nExt()?rs(b.food):'Included';$('#cbS').textContent=n+(n===1?' item':' items')+(nExt()?', taxes on next step':', nothing to pay')}
 function draw(){const a=document.activeElement,k=a&&a.dataset&&a.dataset.a,s=k&&a.dataset.s,x=$$('#plan .tabs').map(t=>t.scrollLeft),y=$('#tabs').scrollLeft;drawPlan();drawFull();bar();
  $$('#plan .tabs').forEach((t,i)=>t.scrollLeft=x[i]||0);$('#tabs').scrollLeft=y;if(k){const f=$$('[data-a]').find(e=>e.dataset.a===k&&e.dataset.s===s)||$$('[data-a]').find(e=>e.dataset.a===k);f&&f.focus({preventScroll:true})}}
 function put(o,k,d){o[k]=Math.max(0,(o[k]||0)+d);if(!o[k])delete o[k];tok=''}
 function change(a,d){const t=a[0],n=a.slice(2);
  if(t==='x'){if(d>0&&(ext[n]||0)>=20)return;put(ext,n,d);if(!ext[n])delete agreed[n]}
- else{const keep=DAY;DAY=t==='c'?S.today:DAY;const m=t==='i'?ML:n.split('|')[0],dish=t==='i'?n:n.split('|')[1],i=its(m).find(z=>z.dish===dish),wasM=ML;if(d>0&&t==='i'&&S.free&&!nP()){DAY=keep;askPeople(()=>change(a,d));return}ML=m;const l=i?left(i):0;ML=wasM;DAY=keep;if(!i)return;const p=i.lim?paidOf(dish):null;
-  if(d<0){if(t==='i'&&p&&ext[p.name])put(ext,p.name,-1);else put(inc,key(m,dish),-1)}
-  else if(l>0)put(inc,key(m,dish),1);else if(!i.lim)return;else return askExtra(i,p)}
+ else{const keep=DAY;DAY=t==='c'?S.today:DAY;const m=t==='i'?ML:n.split('|')[0],dish=t==='i'?n:n.split('|')[1],i=its(m).find(z=>z.dish===dish),wasM=ML,k=key(m,dish);if(d>0&&t==='i'&&S.free&&!eAsk()){DAY=keep;askPeople(()=>change(a,d));return}if(!i){DAY=keep;return}const p=i.lim?paidOf(dish):null;ML=m;
+  const full=d>0&&i.lim&&(inc[k]||chosen(i.sec).length>=free(i));
+  if(d<0){if(t==='i'&&p&&ext[p.name])put(ext,p.name,-1);else{delete inc[k];tok=''}}else if(!full){inc[k]=1;tok=''}
+  spread();ML=wasM;DAY=keep;if(full)return askExtra(i,p)}
  draw();if($('#sheet').style.display==='flex'&&$('#sheet').dataset.checkout)nInc()+nExt()?cart():closeS()}
-const UNIT={'Tea or coffee':['cup','cups'],Soup:['bowl of soup','bowls of soup'],Dessert:['dessert','desserts']};
+const unit=(s,n)=>(UNIT[s]||['serving','servings'])[n===1?0:1],UNIT={'Tea or coffee':['cup','cups'],Soup:['bowl of soup','bowls of soup'],Dessert:['dessert','desserts']};
 function askExtra(i,p){if(p&&agreed[p.name]){put(ext,p.name,1);draw();if($('#sheet').dataset.checkout)cart();return}
  const tot=i.lim*nP(),u=(UNIT[i.sec]||['serving','servings'])[tot===1?0:1],back=!!$('#sheet').dataset.checkout;
  sheet('<div class="ask"><h3>Your plan includes '+tot+' '+u+'</h3><p>For '+nP()+(nP()===1?' person':' people')+' eating now.</p>'+(p?(p.open?'<p>You can add one more for a small charge.</p><div class="big">'+rs(p.price)+'</div><p>'+esc(p.name)+', plus '+S.gst+'% GST'+(S.disc.pct?'. Your '+S.disc.pct+'% discount comes off the whole bill.':'')+'</p><button class="btn" id="yes">Add to my order</button>':'<p>'+esc(p.name)+' is available '+esc(hrs(p.hours))+'.</p>'):'<p>For extra '+esc(i.dish)+', please ask our team.</p>')+'<button class="btn ghost" id="no">No, thanks</button></div>');
@@ -597,20 +606,20 @@ function cart(err){const b=bill(),e=nExt(),c=$('#box .cscroll'),top=c?c.scrollTo
  const row=(a,n,q,r)=>'<div class="row"><div class="l">'+esc(n)+'</div>'+step(a,q)+'<div style="min-width:64px;text-align:right;font-weight:600">'+r+'</div></div>';
  $('#sheet').dataset.checkout='1';
  $('#box').innerHTML='<div class="chead"><h3>Your order, '+esc(here())+'</h3></div><div class="cscroll">'+
- (nInc()?'<div class="grp">Included in your plan<span>Nothing to pay</span></div>'+Object.keys(inc).map(k=>row('c|'+esc(k),k.split('|')[1],inc[k],'₹0')).join(''):'')+
+ (nInc()?'<div class="grp">Included in your plan<span>Nothing to pay</span></div>'+Object.keys(inc).map(k=>'<div class="row"><div class="l">'+inc[k]+' × '+esc(k.split('|')[1])+'</div><button class="add off" data-a="c|'+esc(k)+'" data-s="-1">Remove</button><div style="min-width:64px;text-align:right;font-weight:600">₹0</div></div>').join(''):'')+
  (e?'<div class="grp pay">Extra<span>To pay</span></div>'+Object.keys(ext).map(n=>row('x|'+esc(n),n,ext[n],rs(price(n)*ext[n]))).join('')+
  '<div class="receipt" style="margin-top:14px"><div class="row"><span>Extra food total</span><b>'+rs2(b.food)+'</b></div>'+(b.disc?'<div class="row" style="color:var(--green)"><span>Discount '+S.disc.pct+'% on whole bill · '+esc(S.disc.label)+'</span><b>−'+rs2(b.disc)+'</b></div>':'')+('<div class="row"><span>CGST '+S.gst/2+'%</span><span>'+rs2(b.half)+'</span></div><div class="row"><span>SGST '+S.gst/2+'%</span><span>'+rs2(b.half)+'</span></div>')+'</div>':'')+
  '<div class="nwrap"><textarea id="notes" rows="2" maxlength="200" aria-label="Cooking notes" placeholder="Cooking notes (less spicy, no onion…)">'+esc(NOTE)+'</textarea>'+(VOX?VOX.html():'')+'</div><div class="vline" id="vline"></div><button class="btn ghost" id="more">Add more items</button>'+(e?'<p class="note">'+(S.free?'Pay first. Then show your QR to the waiter.':'Your order goes to the kitchen after payment.')+'</p>'+(TO&&(TO.phone||TO.mail)?'<p class="note">Your bill will go to '+[TO.phone&&'WhatsApp '+esc(TO.phone),TO.mail&&esc(TO.mail)].filter(Boolean).join(' and ')+'.</p>':''):'')+'</div>'+
  '<div class="cfoot"><div class="cpay"><span>To pay</span><b>'+rs2(b.total)+'</b></div>'+(err?'<div class="note err" role="alert">'+esc(err)+'</div>':'')+'<button class="btn" id="place">'+(e?LOCK+'Pay '+rs2(b.total):'Generate QR')+'</button><div class="note">'+(e?(S.real?'Secure payment by PayU':'Test link: no real payment'):'Included in your plan. Show the QR to your waiter.')+'</div></div>';
  $('#sheet').style.display='flex';$('#box .cscroll').scrollTop=top;$('#more').onclick=slideOut;$('#place').onclick=place;$('#notes').oninput=e=>{NOTE=e.target.value;tok=''};if(VOX)VOX.bind()}
 const token=()=>tok||(tok=(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,30));
-const refresh=s=>{if(s&&s.ok){s.paid=S.paid;s.gst=S.gst;S=s;OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();if(S.free&&EAT[ML]&&EAT[ML]<(S.eat[ML]||0))EAT[ML]=S.eat[ML];
- const t=S.days.find(d=>d.ymd===S.today),ok=t?t.meals:[];Object.keys(inc).forEach(k=>{if(ok.indexOf(k.split('|')[0])<0){delete inc[k];tok=''}})}};
-const pack=()=>{const m={};Object.keys(inc).forEach(k=>{const p=k.split('|');(m[p[0]]=m[p[0]]||{})[p[1]]=inc[k]});const k=Object.keys(m)[0];return S.free?{date:S.today,meals:m,people:k?nP(k):0}:{}};
+const refresh=s=>{if(s&&s.ok){s.paid=S.paid;s.gst=S.gst;S=s;OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();
+ const t=S.days.find(d=>d.ymd===S.today),ok=t?t.meals:[];Object.keys(inc).forEach(k=>{if(ok.indexOf(k.split('|')[0])<0){delete inc[k];tok=''}});if(S.days.length&&ML)spread()}};
+const pack=()=>{const m={};Object.keys(inc).forEach(k=>{const p=k.split('|');(m[p[0]]=m[p[0]]||{})[p[1]]=inc[k]});const k=Object.keys(m)[0];return S.free?{date:S.today,meals:m,people:k?nP(k):0,fresh:k?nw(k):0}:{}};
 const items=()=>Object.keys(ext).map(n=>({name:n,qty:ext[n]}));
-function place(){if(busy)return;const b=$('#place');if(nExt()){pay();return}
+function place(){if(busy)return;const k0=(Object.keys(inc)[0]||'').split('|')[0];if(k0&&!eAsk(k0)){DAY=S.today;ML=k0;askPeople(()=>nInc()+nExt()?cart():0);return}const b=$('#place');if(nExt()){pay();return}
  busy=true;b.disabled=true;b.textContent='Making your QR…';makeQr(null).catch(e=>run('planRefresh',G).then(refresh,()=>{}).then(()=>{busy=false;draw();if(nInc()+nExt())cart(e.message);else{closeS();toast(e.message)}}))}
-const makeQr=paid=>voice().then(v=>run('planMakeQr',Object.assign({q:G,token:token(),notes:NOTE,voice:v,items:paid},pack()))).then(s=>{busy=false;const keep={inc,note:NOTE};refresh(s);inc={};ext={};agreed={};tok='';clearNote();draw();showQr(s.qr,paid?null:keep)});
+const makeQr=paid=>voice().then(v=>run('planMakeQr',Object.assign({q:G,token:token(),notes:NOTE,voice:v,items:paid},pack()))).then(s=>{busy=false;const keep={inc,note:NOTE,eat:EAT};EAT={};inc={};eatSave();refresh(s);ext={};agreed={};tok='';clearNote();draw();showQr(s.qr,paid?null:keep)});
 /* ---- the QR for the waiter ---- */
 const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})};
 let KEEP=null;
@@ -618,7 +627,7 @@ function showQr(code,keep){if(keep)KEEP=Object.assign({code},keep);const q=S.qrs
  const l=(a,k)=>a.map(i=>i.qty+' × '+esc(i[k])).join(', ');
  sheet('<div class="ask qrs"><h3>Show this QR to the waiter</h3><p>and then we will process your order.</p><div class="qrb" role="img" aria-label="QR for the waiter">'+qrSvg('ZEN:'+code)+'</div><p class="qrc">'+code.slice(0,4)+' '+code.slice(4)+'</p><p><b>'+esc(q.place)+'</b>'+(q.people?'<br>'+q.people+' of '+q.max+' people eating':'')+'</p>'+(q.inc.length&&!q.half?'<div class="qrl"><span>'+l(q.inc,'dish')+'</span><b>Included</b></div>':'')+(q.ext.length?'<div class="qrl pay"><span>'+l(q.ext,'name')+'</span><b>Paid '+rs2(q.paid)+'</b></div>':'')+'<p class="note" role="status">This QR works only once. Keep this page open.</p>'+(q.ext.length?'':'<button class="btn ghost" id="qrCh">Change my order</button>')+'<button class="btn ghost" id="qrNo">Back to menu</button></div>');
  $('#sheet').dataset.qr=code;$('#qrNo').onclick=closeS;
- if($('#qrCh'))$('#qrCh').onclick=()=>{if(busy)return;busy=true;$('#qrCh').disabled=true;$('#qrCh').textContent='Opening your order…';run('planQrCancel',G,code).then(s=>{busy=false;const k=KEEP&&KEEP.code===code?KEEP:null;refresh(s);inc=k?Object.assign({},k.inc):q.inc.reduce((o,i)=>(o[key(q.meal,i.dish)]=i.qty,o),{});NOTE=k?k.note:'';tok='';draw();cart()}).catch(e=>{busy=false;closeS();toast(e.message);qrPoll()})}}
+ if($('#qrCh'))$('#qrCh').onclick=()=>{if(busy)return;busy=true;$('#qrCh').disabled=true;$('#qrCh').textContent='Opening your order…';run('planQrCancel',G,code).then(s=>{busy=false;const k=KEEP&&KEEP.code===code?KEEP:null;if(k&&k.eat){EAT=k.eat;eatSave()}refresh(s);inc=k?Object.assign({},k.inc):q.inc.reduce((o,i)=>(o[key(q.meal,i.dish)]=i.qty,o),{});NOTE=k?k.note:'';tok='';draw();cart()}).catch(e=>{busy=false;closeS();toast(e.message);qrPoll()})}}
 /* asks every 4 seconds if the waiter scanned it */
 let qrAsk=false;
 function qrPoll(){const code=$('#sheet').dataset.qr;if(!G||!S||!code||busy||qrAsk||document.hidden||$('#sheet').style.display!=='flex')return;const g=G;qrAsk=true;
@@ -633,7 +642,7 @@ function pay(){if(S.real){payReal();return}const t=bill().total;sheet('<div clas
 /* Real payment: PayU opens from the guest's own tap, so the form is prepared first */
 const cartMem={get(){try{return JSON.parse(localStorage.getItem('planCart')||'null')}catch(e){return null}},set(v){try{v?localStorage.setItem('planCart',JSON.stringify(v)):localStorage.removeItem('planCart')}catch(e){}}};
 let goPay=f=>{const m=document.createElement('form');m.method='POST';m.action=f.action;m.target='_top';Object.keys(f.fields).forEach(k=>{const i=document.createElement('input');i.type='hidden';i.name=k;i.value=f.fields[k];m.appendChild(i)});document.body.appendChild(m);m.submit()};
-function payReal(){const g=G,l=items(),t=bill().total,save=x=>cartMem.set({txn:x,ext,inc,note:NOTE});
+function payReal(){const g=G,l=items(),t=bill().total,save=x=>{cartMem.set({txn:x,ext,inc,note:NOTE});try{localStorage.removeItem(EK)}catch(e){}};
  const head='<div class="ask"><h3>Pay for your order</h3><div class="big">'+rs2(t)+'</div>',no='<button class="btn ghost" id="no">Back to my order</button></div>';
  const back=()=>{busy=false;cart()};
  const prep=(phone,mail)=>{busy=true;sheet(head+'<p role="status">Preparing secure payment…</p></div>');
