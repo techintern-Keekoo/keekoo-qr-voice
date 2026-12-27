@@ -107,7 +107,7 @@ function take(r){var old={};((D&&D.rows)||[]).forEach(function(x){if(x.accLocal)
   r.rows.forEach(function(x){var k=id(x);live[k]=1;if(old[k])x.accLocal=old[k];if(P[k]&&sv(x)>=P[k])delete P[k]});Object.keys(P).forEach(function(k){if(!live[k])delete P[k]});ver++;ring();draw();if(!clock)try{localStorage.setItem('kitLast',JSON.stringify({at:Date.now(),d:r}))}catch(e){}}
 function load(){if(busy){again=true;return}busy=true;var c=clock,v=ver;
  call('planKitchen',[{clock:c}]).then(function(r){fails=0;say(saveErr);if(c!==clock||v!==ver){again=true;return}take(r)})
- .catch(function(e){fails++;if(e.said||fails>1)say(e.said?e.message:w('No connection. Orders on this screen may be old. Trying again…','इंटरनेट नहीं है। ऑर्डर पुराने हो सकते हैं। फिर कोशिश हो रही है…'))}).then(function(){busy=false;if(again){again=false;load()}})}
+ .catch(function(e){fails++;if(e.said||fails>1)say(saveErr||(e.said?e.message:w('No connection. Orders on this screen may be old. Trying again…','इंटरनेट नहीं है। ऑर्डर पुराने हो सकते हैं। फिर कोशिश हो रही है…')))}).then(function(){busy=false;if(again){again=false;load()}})}
 var saveErr='',chain=Promise.resolve();
 function save(rows,field){var it=rows.map(function(r){return{row:r.row,key:r.key}}),want=field==='READY'?2:1,c=clock,send=function(){return call('planKdsTick',[it,field,{clock:c}],want===2)};
  /* no answer: the same tap is sent once more. The server never changes a dish twice, and the new screen in the answer shows what is really saved */

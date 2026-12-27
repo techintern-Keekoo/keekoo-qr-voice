@@ -13,12 +13,13 @@ button,.btn{display:block;width:100%;min-height:50px;padding:12px;border-radius:
 .msg{margin:0 0 12px;padding:12px;border-radius:8px;font-size:15px;line-height:1.4}.ok{background:#c6efce;color:#006100}.err{background:#ffc7ce;color:#9c0006}.info{background:#fff8e6;color:#6b4a00}
 .tag{font-size:14px;font-weight:700;padding:8px 10px;border-radius:8px;margin:14px 0 2px}.inc{background:#c6efce;color:#006100}.paid{background:#dbeafe;color:#1e40af}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #eee;font-size:16px}
-.cnt{display:flex;align-items:center;gap:10px;background:#eef2ff;border-radius:10px;padding:10px}.cnt div{flex:1}.cnt small{display:block;color:#555;font-size:13px}.cnt button{width:50px;min-height:50px;padding:0;margin:0;font-size:24px;font-weight:700}.cnt strong{font-size:28px;min-width:30px;text-align:center}
+.msg button{margin-top:8px;min-height:44px}
 .code{display:flex;gap:8px}.code input{flex:1;min-width:0;min-height:50px;border:1px solid #ccc;border-radius:8px;padding:10px;font:inherit;font-size:18px;letter-spacing:.1em;text-transform:uppercase}.code button{width:auto;margin:0;padding:0 20px}
 .big{font-size:44px;line-height:1;text-align:center;margin:6px 0}[hidden]{display:none!important}
 </style></head><body>
 <header id="top">Scan guest QR</header>
 <main class="wrap"><div id="msg" class="msg" role="status" hidden></div>
+<div id="jobs"></div>
 <section id="cam" class="card" hidden><h1>Point at the guest's QR</h1><p class="sub">It reads by itself.</p><div class="cam"><video id="v" playsinline muted></video><i></i></div>
 <form id="f"><p class="sub" style="margin-top:14px">Camera not working? Type the 8 letters under the QR.</p><div class="code"><input id="c" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Code under the QR"><button>Open</button></div></form></section>
 <section id="card" class="card" hidden></section>
@@ -46,22 +47,30 @@ async function cam(){O=null;$('#card').hidden=true;$('#cam').hidden=false;$('#c'
  catch(e){stream=null;say(/NotAllowed|Permission/.test(e.name+e.message)?'The camera is blocked. Allow the camera for this page in your browser, or type the 8 letters.':'The camera did not open. Please type the 8 letters.','info')}}
 const off=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
 /* ---- the order ---- */
-function open(code){if(busy)return;busy=true;say('Opening the order…','info');call('planScan',code).then(o=>{busy=false;O=o;N=o.people;say('');off();$('#cam').hidden=true;draw();scrollTo(0,0)}).catch(e=>{busy=false;lastAt=Date.now();say(e.message,'err')})}
+/* QRs that wait for a scan are kept ready, so a scan opens at once. "Send to kitchen" always checks the sheet again */
+let PRE={},SENT={};const pre=()=>{if(document.hidden||$('#cam').hidden)return;call('planScanPre').then(l=>{PRE=l||{}}).catch(()=>{})};setInterval(pre,5000);
+const show=o=>{O=o;N=o.people;say('');off();$('#cam').hidden=true;draw();scrollTo(0,0)};
+function open(code){if(busy)return;if(SENT[code]){say('You already sent this order.','info');lastAt=Date.now();return}if(PRE[code]){show(PRE[code]);return}busy=true;say('Opening the order…','info');call('planScan',code).then(o=>{busy=false;show(o)}).catch(e=>{busy=false;lastAt=Date.now();say(e.message,'err')})}
 const lines=a=>a.map(i=>'<div class="ln"><span>'+esc(i.n)+'</span><b>× '+esc(i.q)+'</b></div>').join('');
 function draw(){const o=O,f=o.fit[N]||{items:[],cut:[]},C=$('#card'),free=o.meal&&!o.shut&&!o.half;C.hidden=false;
  C.innerHTML='<h1>'+esc(o.place)+'</h1><p class="sub">'+esc(o.name)+' · '+esc(o.plan)+(o.test?' · TEST'+(o.real?', real kitchen':''):'')+'</p>'+
- (free?'<div class="cnt"><div><b>People eating now</b><small>'+o.max+' in booking'+(o.ch?' ('+o.ad+(o.ad===1?' adult + ':' adults + ')+o.ch+(o.ch===1?' child)':' children)'):'')+'</small></div><button id="m" aria-label="One less"'+(N<=o.min?' disabled':'')+'>−</button><strong>'+N+'</strong><button id="p" aria-label="One more"'+(N>=o.max?' disabled':'')+'>+</button></div><p class="sub" style="margin:8px 0 0">Count the people at the table. Correct it if needed.</p>':'')+
+ (o.meal?'<p class="sub" style="margin:0 0 4px"><b>'+o.max+' in booking</b>'+(o.ch?' ('+o.ad+(o.ad===1?' adult + ':' adults + ')+o.ch+(o.ch===1?' child)':' children)'):'')+' · '+o.ate+' eaten · '+Math.max(0,o.max-o.ate)+' can still come</p>':'')+
  (o.shut?'<div class="msg err" style="margin:10px 0 0">'+esc(o.shut)+'</div>':'')+(o.half?'<div class="msg info" style="margin:10px 0 0">The free food is already with the kitchen. The paid food is still to send.</div>':'')+
- (free&&f.cut.length?'<div class="msg err" style="margin:10px 0 0">Taken out: '+esc(f.cut.join(', '))+'. Limit for '+N+(N===1?' person.':' people.')+'</div>':'')+
+ (free&&f.cut.length?'<div class="msg err" style="margin:10px 0 0">Taken out: '+esc(f.cut.join(', '))+'. The meal plan limit is reached.</div>':'')+
  (free&&f.items.length?'<div class="tag inc">'+esc(o.plan)+' · INCLUDED, FREE</div>'+lines(f.items):'')+(o.ext.length?'<div class="tag paid">PAID ONLINE · ₹'+Number(o.paid).toFixed(2)+'</div>'+lines(o.ext):'')+
  (o.note?'<div class="tag info">Guest note</div><p style="margin:6px 2px">'+esc(o.note)+'</p>':'')+(o.voice?'<p class="sub" style="margin-top:8px">Voice note goes to the kitchen too.</p>':'')+
  '<button class="go" id="s" style="margin-top:14px"'+((!free||!f.items.length)&&!o.ext.length?' disabled':'')+'>Send to kitchen</button><button id="x">Scan again</button>'}
-$('#card').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.id==='m'&&N>O.min){N--;draw()}else if(b.id==='p'&&N<O.max){N++;draw()}else if(b.id==='x'||b.id==='n'){say('');cam()}else if(b.id==='s')send()};
-function send(){busy=true;const o=O,b=$('#s');[...$('#card').querySelectorAll('button')].forEach(x=>x.disabled=true);b.textContent='Sending to kitchen…';say('');
- call('planScanSend',o.code,N).then(r=>{busy=false;$('#card').innerHTML='<div class="big" aria-hidden="true">✅</div><h1 style="text-align:center">Sent to the kitchen</h1><p class="sub" style="text-align:center">'+esc(r.place)+(r.no?'<br>Order '+esc(r.no):'')+'</p>'+r.msg.map(m=>'<div class="msg err">'+esc(m)+'</div>').join('')+'<button class="go" id="n">Scan next QR</button>';if(r.paid)call('planScanDone',o.code).catch(()=>{});board()})
- .catch(e=>{busy=false;say(e.message,'err');scrollTo(0,0);if(/already used|changed this order/.test(e.message)){cam();return}draw()})}
+$('#card').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.id==='x'){say('');cam()}else if(b.id==='s')send()};
+/* the camera opens again at once; the line on top says "sending" until the kitchen really has it, and turns red if not */
+let JOBS=[];const jobs=()=>{$('#jobs').innerHTML=JOBS.map((j,i)=>'<div class="msg '+j.c+'" role="status">'+esc(j.t)+(j.o?'<button data-j="'+i+'">Open again</button>':'')+'</div>').join('')};
+$('#jobs').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||busy)return;const j=JOBS[+b.dataset.j];JOBS=JOBS.filter(x=>x!==j);jobs();delete SENT[j.o.code];show(j.o)};
+addEventListener('beforeunload',e=>{if(JOBS.some(j=>j.c==='info'))e.preventDefault()});
+function send(){const o=O;if(!o)return;const j={c:'info',t:o.place+': sending to kitchen…'};SENT[o.code]=1;delete PRE[o.code];JOBS=[j].concat(JOBS.filter(x=>x.c!=='ok')).slice(0,4);jobs();say('');cam();
+ const go=n=>call('planScanSend',o.code).catch(e=>{if(/^No internet/.test(e.message)&&n<1)return new Promise(r=>setTimeout(r,1500)).then(()=>go(n+1));if(n&&/already used/.test(e.message))return{place:o.place,no:'',msg:[],paid:o.paid?1:0};throw e});   // the server sends a QR only once, so asking again is safe
+ go(0).then(r=>{j.c=r.msg.length?'err':'ok';j.t=r.place+': sent to the kitchen'+(r.no?', order '+r.no:'')+(r.msg.length?'. '+r.msg.join(' '):'');jobs();if(r.paid)call('planScanDone',o.code).catch(()=>{})})
+ .catch(e=>{j.c='err';j.t=o.place+' NOT sent: '+e.message;if(!/already used|changed this order/.test(e.message))j.o=o;jobs();pre();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}})}
 function board(){return call('planScanBoard').then(b=>{$('#top').textContent='🚶 '+b.waiter;const a=$('#back');a.href=b.back;a.hidden=false})}
 $('#f').onsubmit=e=>{e.preventDefault();const c=$('#c').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){say('Please type all 8 letters.','err');return}$('#c').blur();open(c)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)off();else if(!O&&!$('#cam').hidden)cam()});
-if(!PASS)say('Please open the scanner from your waiter app.','err');else{cam();board().catch(e=>{off();$('#cam').hidden=true;say(e.message,'err')})}
+if(!PASS)say('Please open the scanner from your waiter app.','err');else{cam();pre();board().catch(e=>{off();$('#cam').hidden=true;say(e.message,'err')})}
 </script></body></html>

@@ -248,7 +248,7 @@ window.addEventListener('message',e=>{if(FRAME&&e.source===parent&&DEMO[e.data&&
 /* never waits for ever; a question that only reads is asked again after 6 seconds, the first answer counts */
 function ask1(b,ms,keep){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms),end=function(){clearTimeout(t)};return fetch(API,{method:'POST',keepalive:!!keep,body:b,signal:c.signal}).then(function(r){return r.json()}).then(function(j){end();return j},function(e){end();throw e})}
 function ask2(b){return new Promise(function(ok,no){var n=0,bad=0,t=setTimeout(one,6000);function one(){if(n>1)return;n++;ask1(b,20000).then(function(j){clearTimeout(t);n=2;ok(j)},function(e){bad++;if(bad>1)no(e);else{clearTimeout(t);one()}})}one()})}
-const post=(fn,...a)=>(b=>/^plan(AppLoad|AppInit|Scan|ScanRooms|ScanLink|Fresh)$/.test(fn)?ask2(b):ask1(b,45000))(JSON.stringify({api:'plan',fn,args:a})).catch(x=>{const slow=x.name==='AbortError',e=Error(slow?'No answer. Look at the table before you tap again.':'No internet. Not saved.');if(!slow)e.net=1;e.lost=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
+const post=(fn,...a)=>(b=>/^plan(AppLoad|AppInit|Scan|ScanPre|ScanRooms|ScanLink|Fresh)$/.test(fn)?ask2(b):ask1(b,45000))(JSON.stringify({api:'plan',fn,args:a})).catch(x=>{const slow=x.name==='AbortError',e=Error(slow?'No answer. Look at the table before you tap again.':'No internet. Not saved.');if(!slow)e.net=1;e.lost=1;throw e}).then(j=>{if(!j.ok)throw Error(j.error||'Please try again.');return j.r});
 const NICE={BEV:'Soup and drinks',MAIN:'Main course',STARTER:'Starters',DESSERT:'Desserts',SNACKS:'Snacks',BREAD:'Breads',RICE:'Rice'},nice=c=>NICE[String(c).toUpperCase()]||String(c).charAt(0).toUpperCase()+String(c).slice(1).toLowerCase(),store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
 let WHO=[['Waiter-1','Ghanshyam'],['Waiter-2','Jagdish']],PEND=0,CHAIN=Promise.resolve(),SEEN=null,INIT=false,PASS='',TOK='',VER=0,cam=null,camMsg='',camBusy=false,lastC='',lastAt=0,OFF=0;
 const newTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>(x%36).toString(36)).join('');
@@ -308,38 +308,43 @@ A.who=()=>{S.on=false;gate();shut();draw()};
 /* menu and rooms: last copy on the phone shows at once, then the fresh one */
 function setup(x){MENU.splice(0,1e4,...x.menu.map(m=>[nice(m[0]),m[1]]));ROOMS.splice(0,1e4,...x.rooms);Object.keys(STAY).forEach(k=>delete STAY[k]);Object.assign(STAY,x.stay);SEVA.t=x.seva.types;SEVA.i=x.seva.items;WIN=x.win;FREE=x.free||{};WHO=x.waiters;redraw()}
 function init(){post('planAppInit',ME.k).then(x=>{store('zmInit',JSON.stringify(x));setup(x)},e=>{if(e.net)net(false);setTimeout(init,5000)})}
-function first(){try{const o=JSON.parse(store('zmInit')||'null');if(o)setup(o);const f=JSON.parse(store('zmFloor')||'null'),d=f?Date.now()-f.at:9e9;if(!INIT&&d<6e5){f.b.now+=d;f.b.duty='';take(f.b);redraw()}}catch(e){}load();init();rooms();pass()}
+function first(){try{const o=JSON.parse(store('zmInit')||'null');if(o)setup(o);const f=JSON.parse(store('zmFloor')||'null'),d=f?Date.now()-f.at:9e9;if(!INIT&&d<6e5){f.b.now+=d;f.b.duty='';take(f.b);redraw()}}catch(e){}load();init();rooms();pass().then(preq,()=>{})}
 function pass(){return PASS?Promise.resolve(PASS):post('planScanLink',ME.k).then(u=>PASS=u.split('#')[1])}
 function rooms(m){return post('planScanRooms',m||S.meal||'').then(d=>{if(!d)return;if(!S.meal)S.meal=d.meal;D.blank=d.blank;D.rooms[d.meal]=d.rooms.map(x=>({r:x.room,plan:x.plan,ad:x.ad,ch:x.ch,all:x.all,done:x.ate,rest:x.rest,s:x.scans.map(s=>[s.at,s.table,s.w,s.ate,s.top])}));if(!PEND)redraw()},()=>{})}
 A.meal=v=>{S.meal=v;draw();rooms(v)};
 /* ---------- camera ---------- */
-vScan=()=>'<div class="cam"><video id="v" playsinline muted autoplay></video><div class="fr"><i id="ray"></i></div></div><p class="lead" id="camMsg" role="status">'+esc(camMsg||'Point the camera at the QR on the guest phone.')+'</p><details'+(S.f.code||/blocked|not open/.test(camMsg)?' open':'')+'><summary>Camera not working?</summary>'+fld('code','Type the 8 letters under the QR','autocapitalize="characters" maxlength="9"')+'<div style="height:9px"></div>'+btn('code','','Open','lt')+'</details>';
+vScan=()=>'<div class="cam"><video id="v" playsinline muted autoplay></video><div class="fr"><i id="ray"></i></div></div><p class="lead" id="camMsg" role="status">'+esc(camMsg||'Point the camera at the QR on the guest phone.')+'</p>'+(FRAMED?'<p class="lead"><button type="button" class="b green" data-a="camera">Open camera</button></p>':'')+'<details'+(FRAMED||S.f.code||/blocked|not open/.test(camMsg)?' open':'')+'><summary>Camera not working?</summary>'+fld('code','Type the 8 letters under the QR','autocapitalize="characters" maxlength="9"')+'<div style="height:9px"></div>'+btn('code','','Open','lt')+'</details>';
 const camSay=t=>{camMsg=t;const e=$('#camMsg');if(e)e.textContent=t||'Point the camera at the QR on the guest phone.'};
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let BD=null;
 if('BarcodeDetector'in window)BarcodeDetector.getSupportedFormats().then(f=>{if(f.includes('qr_code'))BD=new BarcodeDetector({formats:['qr_code']})}).catch(()=>{});
-async function camOn(){const v=$('#v');if(!v)return;if(cam){if(v.srcObject!==cam){v.srcObject=cam;v.play().catch(()=>{})}return}if(camBusy)return;camBusy=true;
+/* inside a Google page phones block the camera: the same camera page as the live waiter app opens instead */
+const FRAMED=window.top!==window.self;A.camera=()=>pass().then(p=>{window.open('https://techintern-keekoo.github.io/keekoo-qr-voice/scan-dev.html#'+p,'_top')},e=>toast(e.message,'bad'));
+async function camOn(){if(FRAMED)return camSay('Tap Open camera, or type the 8 letters under the QR.');const v=$('#v');if(!v)return;if(cam){if(v.srcObject!==cam){v.srcObject=cam;v.play().catch(()=>{})}return}if(camBusy)return;camBusy=true;
  try{cam=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});camSay('')}catch(e){cam=null;camSay(/NotAllowed|Permission/.test(e.name+e.message)?'The camera is blocked. Allow the camera for this page, or type the 8 letters.':'The camera did not open. Type the 8 letters.');const d=$('#main details');if(d)d.open=true}
  camBusy=false;if(cam)S.tab==='scan'&&!document.hidden?camOn():camOff()}
 function camOff(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}}
 function camSync(){if(!S.on)return;if(S.tab==='scan'&&!document.hidden)camOn();else camOff()}
 const floor0=vFloor;vFloor=()=>INIT?floor0():'<p class="lead" style="grid-column:1/-1">Loading tables…</p>';
 const draw0=draw;draw=function(){draw0();camSync()};
-async function look(){const v=$('#v');if(!cam||!v||S.sheet||WAIT||v.readyState<2||document.hidden||S.looking)return;S.looking=true;let t='';
+async function look(){const v=$('#v');if(!cam||!v||S.sheet||WAIT||QRB||v.readyState<2||document.hidden||S.looking)return;S.looking=true;let t='';
  try{const s=Math.min(v.videoWidth,v.videoHeight),d=Math.min(s,640);cv.width=cv.height=d;cx.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,d,d);
   if(BD)try{const r=await BD.detect(cv);t=r[0]?r[0].rawValue:''}catch(e){BD=null}
   if(!t&&!BD){const i=cx.getImageData(0,0,d,d),r=jsQR(i.data,d,d,{inversionAttempts:'dontInvert'});t=r?r.data:''}}finally{S.looking=false}
  if(!t||S.sheet||WAIT||(t===lastC&&Date.now()-lastAt<4000))return;lastC=t;lastAt=Date.now();
  if(!/^ZEN:[A-Z0-9]{8}$/.test(t))return camSay('This is not a Zen Manali meal QR.');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}A.qr(t.slice(4))}
-A.qr=(c,b)=>{camSay('Opening the order…');sure(b,'Opening…',()=>pass().then(p=>post('planScan',p,c)),o=>{camSay('');S.f.code='';S.scan=Object.assign(o,{n:o.people});go('scan/qr')});CHAIN=CHAIN.then(()=>{lastAt=Date.now();if(!S.scan)camSay('')})};
+/* QRs that wait for a scan are kept ready on the phone: a scan opens at once and never waits for earlier saves. Sending always checks the sheet again */
+let PREQ={},QGO={},QRB=false;const preq=()=>{if(S.on&&!document.hidden)pass().then(p=>post('planScanPre',p)).then(l=>{PREQ=l||{}}).catch(()=>{})};
+A.qr=(c,b)=>{const show=o=>{camSay('');S.f.code='';S.scan=Object.assign({},o,{n:o.people});go('scan/qr')};if(QRB)return;if(QGO[c]){lastAt=Date.now();return camSay('This order is already sent.')}if(PREQ[c])return show(PREQ[c]);
+ QRB=true;camSay('Opening the order…');if(b){b.disabled=true;b.textContent='Opening…'}pass().then(p=>post('planScan',p,c)).then(o=>{QRB=false;net(true);if(S.tab==='scan')show(o)},e=>{QRB=false;lastAt=Date.now();if(e.net)net(false);camSay('');toast(e.message,'bad');draw()})};
 A.code=(v,b)=>{const c=(S.f.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');c.length===8?A.qr(c,b&&b.tagName?b:null):toast('Type all 8 letters','bad')};
 vQr=()=>{const q=S.scan,f=q.fit[q.n]||{items:[],cut:[]},free=q.meal&&!q.shut&&!q.half,row=(l,x)=>l.map(i=>'<li><div class="g"><b>'+esc(i.q)+' × '+esc(i.n)+'</b>'+(x?'<small>'+x+'</small>':'')+'</div></li>').join(''),can=free&&f.items.length||q.ext.length;
  return wrap(head(esc(q.place),esc(q.name)+', '+esc(q.plan)+' plan'),mon(q.paid?'paid':'plan',q.paid?'Paid '+rs(q.paid):'Meal plan',q.paid?(free?'For extra food. The rest is in the meal plan.':'For extra food'):'Nothing to pay')+(q.shut?'<p class="ask">'+esc(q.shut)+'</p>':'')+(q.half?'<p class="ask">The free food is already with the kitchen. The paid food is still to send.</p>':'')+
  (q.meal?'<p class="lead">'+q.max+' in booking'+(q.ch?' ('+pl(q.ad,'adult')+', '+pl(q.ch,'child','children')+')':'')+' · '+q.ate+' eaten · '+Math.max(0,q.max-q.ate)+' can still come</p>':'')+'<ul class="dl">'+(free?row(f.items):'')+row(q.ext,'Extra, paid')+'</ul>'+(free&&f.cut.length?'<p class="ask">Taken out: '+esc(f.cut.join(', '))+'. The meal plan limit is reached.</p>':'')+(q.note?'<p class="ask">Guest note: '+esc(q.note)+'</p>':'')+(q.voice?'<p class="lead">The voice note goes to the kitchen too.</p>':''),can?btn('kitchen',q.code,'Send to kitchen','green'):'')};
-A.kitchen=()=>{const q=S.scan,p=PASS;let first=true;S.scan=null;go('tables');
+A.kitchen=()=>{const q=S.scan,p=PASS;let first=true;QGO[q.code]=1;delete PREQ[q.code];S.scan=null;go('tables');
  later('T'+((/\d+/.exec(q.place)||[])[0]),q.place,()=>twice(()=>{const f=first;first=false;return post('planScanSend',p,q.code).catch(e=>{if(!f&&/already used/.test(e.message))return{msg:[],paid:q.paid?1:0};throw e})}),
-  r=>{if(r.paid)post('planScanDone',p,q.code).catch(()=>{});rooms();const m=(r.msg||[])[0];if(!m)toast(q.place+': sent to kitchen','good');return m},()=>{S.scan=q;go('scan/qr')})};
+  r=>{if(r.paid)post('planScanDone',p,q.code).catch(()=>{});rooms();const m=(r.msg||[])[0];if(!m)toast(q.place+': sent to kitchen','good');return m},()=>{delete QGO[q.code];S.scan=q;go('scan/qr')})};
 function liveStart(){fresh();GEN++;MENU.length=ROOMS.length=0;Object.keys(STAY).forEach(k=>delete STAY[k]);D={tables:[],qrs:[],used:{},rooms:{},blank:[],reqs:[]};S.on=false;S.meal='';gate();route();
- setInterval(()=>{if(!document.hidden)load()},6000);const fr=()=>{if(!document.hidden&&S.on)post('planFresh').catch(()=>{})};setInterval(fr,46000);setInterval(()=>{if(!document.hidden&&S.on)rooms()},20000);setInterval(look,160);
+ setInterval(()=>{if(!document.hidden)load()},6000);const fr=()=>{if(!document.hidden&&S.on)post('planFresh').catch(()=>{})};setInterval(fr,46000);setInterval(()=>{if(!document.hidden&&S.on)rooms()},20000);setInterval(()=>{if(S.on&&(S.tab==='scan'||D.qrs.length!==Object.keys(PREQ).length))preq()},5000);setInterval(()=>{if(!document.hidden&&S.on&&!PEND&&!S.sheet)init()},45000);setInterval(look,160);
  document.addEventListener('visibilitychange',()=>{camSync();if(!document.hidden){load();if(S.on)rooms()}})}
 
 window.addEventListener('hashchange',route);if(!window.SHELL&&API)liveStart();else if(!window.SHELL){fresh();route();setInterval(()=>{if(!document.hidden&&S.tab!=='scan'&&Y===null)redraw()},20000)}

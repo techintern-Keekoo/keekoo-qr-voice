@@ -339,6 +339,9 @@ a.gx-opt[aria-disabled]{opacity:.55}
 .add.on{background:var(--green);color:#fff;border-color:var(--green);letter-spacing:0}.add.off{color:var(--navy);letter-spacing:0}
 
 .ask .same{display:block;width:100%;max-width:340px;min-height:48px;margin:14px auto 0;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--navy);font:600 15px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}.ask .same[aria-pressed=true],.ask .same:active{background:var(--navy);color:var(--card);border-color:var(--navy)}
+
+/* QR is being saved */
+.qrb.wait{aspect-ratio:1;display:grid;place-items:center}.qrb.wait i{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--green);animation:qrw .8s linear infinite}@keyframes qrw{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.qrb.wait i{animation-duration:3s}}
 </style></head><body>
 <div class="tst">Test link, not for real guests</div>
 <header><div class="brand">ZEN MANALI · BY KEEKOO STAYS</div><h1 id="title">In-Room <em>Dining</em></h1><div class="chips"><span class="chip" id="roomTag"></span><span class="chip" id="eta">Delivered in ~30 min</span></div>
@@ -620,12 +623,14 @@ function cart(err){const b=bill(),e=nExt(),c=$('#box .cscroll'),top=c?c.scrollTo
  '<div class="cfoot"><div class="cpay"><span>To pay</span><b>'+rs2(b.total)+'</b></div>'+(err?'<div class="note err" role="alert">'+esc(err)+'</div>':'')+'<button class="btn" id="place">'+(e?LOCK+'Pay '+rs2(b.total):'Generate QR')+'</button><div class="note">'+(e?(S.real?'Secure payment by PayU':'Test link: no real payment'):'Included in your plan. Show the QR to your waiter.')+'</div></div>';
  $('#sheet').style.display='flex';$('#box .cscroll').scrollTop=top;$('#more').onclick=slideOut;$('#place').onclick=place;$('#notes').oninput=e=>{NOTE=e.target.value;tok=''};if(VOX)VOX.bind()}
 const token=()=>tok||(tok=(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,30));
-const refresh=s=>{if(s&&s.ok){s.paid=S.paid;s.gst=S.gst;S=roomPlain(s);OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();
- const t=S.days.find(d=>d.ymd===S.today),ok=t?t.meals:[];Object.keys(inc).forEach(k=>{if(ok.indexOf(k.split('|')[0])<0){delete inc[k];tok=''}});if(S.days.length&&ML)spread()}};
+let FRESH=Date.now();
+const refresh=s=>{if(s&&s.ok){FRESH=Date.now();s.paid=S.paid;s.gst=S.gst;S=roomPlain(s);OFF=s.now-istM();if(!day())DAY=S.days.length?S.days[0].ymd:'';if(!S.days.length)full=true;pickMeal();
+ const t=S.days.find(d=>d.ymd===S.today),ok=t?t.meals:[];Object.keys(inc).forEach(k=>{const no=t&&t.no,p=k.split('|');if(ok.indexOf(p[0])<0||!S.menu.items.some(i=>i.day===no&&i.meal===p[0]&&i.dish===p[1])){delete inc[k];tok=''}});if(S.days.length&&ML)spread()}};
 const pack=()=>{const m={};Object.keys(inc).forEach(k=>{const p=k.split('|');(m[p[0]]=m[p[0]]||{})[p[1]]=inc[k]});const k=Object.keys(m)[0];return S.free?{date:S.today,meals:m,people:k?nP(k):0,fresh:k?nw(k):0}:{}};
 const items=()=>Object.keys(ext).map(n=>({name:n,qty:ext[n]}));
 function place(){if(busy)return;const k0=(Object.keys(inc)[0]||'').split('|')[0];if(k0&&!eAsk(k0)){DAY=S.today;ML=k0;askPeople(()=>nInc()+nExt()?cart():0);return}const b=$('#place');if(nExt()){pay();return}
- busy=true;b.disabled=true;b.textContent='Making your QR…';makeQr(null).catch(e=>run('planRefresh',G).then(refresh,()=>{}).then(()=>{busy=false;draw();if(nInc()+nExt())cart(e.message);else{closeS();toast(e.message)}}))}
+ busy=true;b.disabled=true;/* the QR screen opens at once; the code itself shows only after it is saved, so a waiter can never scan an order we do not have */
+ const W0=Object.keys(inc).map(k=>inc[k]+' × '+esc(k.split('|')[1])).join(', ');sheet('<div class="ask qrs"><h3>Making your QR</h3><p role="status">Saving your order, one moment…</p><div class="qrb wait" aria-hidden="true"><i></i></div><div class="qrl"><span>'+W0+'</span><b>Included</b></div></div>');makeQr(null).catch(e=>run('planRefresh',G).then(refresh,()=>{}).then(()=>{busy=false;draw();if(nInc()+nExt())cart(e.message);else{closeS();toast(e.message)}}))}
 const makeQr=paid=>voice().then(v=>run('planMakeQr',Object.assign({q:G,token:token(),notes:NOTE,voice:v,items:paid},pack()))).then(s=>{busy=false;const keep={inc,note:NOTE,eat:EAT};EAT={};inc={};eatSave();refresh(s);ext={};agreed={};tok='';clearNote();draw();showQr(s.qr,paid?null:keep)});
 /* ---- the QR for the waiter ---- */
 const qrSvg=t=>{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})};
@@ -634,7 +639,9 @@ function showQr(code,keep){if(keep)KEEP=Object.assign({code},keep);const q=S.qrs
  const l=(a,k)=>a.map(i=>i.qty+' × '+esc(i[k])).join(', ');
  sheet('<div class="ask qrs"><h3>Show this QR to the waiter</h3><p>and then we will process your order.</p><div class="qrb" role="img" aria-label="QR for the waiter">'+qrSvg('ZEN:'+code)+'</div><p class="qrc">'+code.slice(0,4)+' '+code.slice(4)+'</p><p><b>'+esc(q.place)+'</b>'+(q.people?'<br>'+q.people+' of '+q.max+' people eating':'')+'</p>'+(q.inc.length&&!q.half?'<div class="qrl"><span>'+l(q.inc,'dish')+'</span><b>Included</b></div>':'')+(q.ext.length?'<div class="qrl pay"><span>'+l(q.ext,'name')+'</span><b>Paid '+rs2(q.paid)+'</b></div>':'')+'<p class="note" role="status">This QR works only once. Keep this page open.</p>'+(q.ext.length?'':'<button class="btn ghost" id="qrCh">Change my order</button>')+'<button class="btn ghost" id="qrNo">Back to menu</button></div>');
  $('#sheet').dataset.qr=code;$('#qrNo').onclick=closeS;
- if($('#qrCh'))$('#qrCh').onclick=()=>{if(busy)return;busy=true;$('#qrCh').disabled=true;$('#qrCh').textContent='Opening your order…';run('planQrCancel',G,code).then(s=>{busy=false;const k=KEEP&&KEEP.code===code?KEEP:null;if(k&&k.eat){EAT=k.eat;eatSave()}refresh(s);inc=k?Object.assign({},k.inc):q.inc.reduce((o,i)=>(o[key(q.meal,i.dish)]=i.qty,o),{});NOTE=k?k.note:'';tok='';draw();cart()}).catch(e=>{busy=false;closeS();toast(e.message);qrPoll()})}}
+ if($('#qrCh'))$('#qrCh').onclick=()=>{if(busy)return;/* the order opens at once; a new QR can be made only after the old one is cancelled */
+  busy=true;const k=KEEP&&KEEP.code===code?KEEP:null,old=k?Object.assign({},k.inc):q.inc.reduce((o,i)=>(o[key(q.meal,i.dish)]=i.qty,o),{}),e0=EAT;inc=Object.assign({},old);NOTE=k?k.note:'';tok='';delete $('#sheet').dataset.qr;cart();$('#place').disabled=true;$('#place').textContent='One moment…';$('#notes').disabled=true;
+  run('planQrCancel',G,code).then(s=>{busy=false;if(k&&k.eat){EAT=k.eat;eatSave()}refresh(s);inc=old;tok='';draw();cart()}).catch(e=>{busy=false;inc={};EAT=e0;eatSave();NOTE='';tok='';draw();closeS();toast(e.message);run('planRefresh',G).then(s=>{refresh(s);draw();if(S.qrs.some(x=>x.code===code))showQr(code)}).catch(()=>{})})}}
 /* asks every 4 seconds if the waiter scanned it */
 let qrAsk=false;
 function qrPoll(){const code=$('#sheet').dataset.qr;if(!G||!S||!code||busy||qrAsk||document.hidden||$('#sheet').style.display!=='flex')return;const g=G;qrAsk=true;
@@ -738,7 +745,8 @@ let leave=u=>window.open(u,'_top');addEventListener('pageshow',e=>{if(e.persiste
 $('#gxBack').onclick=()=>{closeS();isT()?logout():services()};$('#out').onclick=logout;
 /* breakfast disappears by itself when its time is over */
 setInterval(()=>{if(!G||!S||busy||$('#sheet').style.display==='flex'||nowM()<S.last||!S.days.some(d=>d.ymd===S.today&&d.meals.indexOf('breakfast')>=0))return;const g=G;run('planRefresh',G).then(s=>{if(g===G&&!busy){refresh(s);draw()}}).catch(()=>{})},20000);
-setInterval(()=>{if(!G||!S||busy||document.hidden||!document.body.classList.contains('gx-menu')||$('#sheet').style.display==='flex'||!many()&&!S.orders.some(o=>!/served/i.test(o.status)))return;const g=G;run('planRefresh',G).then(s=>{if(g===G&&!busy&&$('#sheet').style.display!=='flex'){refresh(s);draw()}}).catch(()=>{})},20000);
+setInterval(()=>{if(!G||!S||busy||document.hidden||!document.body.classList.contains('gx-menu')||$('#sheet').style.display==='flex'||!many()&&!S.orders.some(o=>!/served/i.test(o.status))&&Date.now()-FRESH<45e3)return;   /* a change in MAP Menu or MAP Settings shows by itself too */
+ const g=G;run('planRefresh',G).then(s=>{if(g===G&&!busy&&$('#sheet').style.display!=='flex'){refresh(s);draw()}}).catch(()=>{})},20000);
 $('#login').style.display='flex';const g0=mem.get();place0();
 /* stays logged in until check-out: the server checks the signed login every time */
 if(g0&&AT&&(g0.phone||g0.test)){if(!g0.test){$('#gName').value=g0.name;$('#gPhone').value=g0.phone}
