@@ -16,7 +16,11 @@ button,.btn{display:block;width:100%;min-height:50px;padding:12px;border-radius:
 .msg button{margin-top:8px;min-height:44px}
 .code{display:flex;gap:8px}.code input{flex:1;min-width:0;min-height:50px;border:1px solid #ccc;border-radius:8px;padding:10px;font:inherit;font-size:18px;letter-spacing:.1em;text-transform:uppercase}.code button{width:auto;margin:0;padding:0 20px}
 .big{font-size:44px;line-height:1;text-align:center;margin:6px 0}[hidden]{display:none!important}
-</style></head><body>
+
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:500;background:#F3F5F8;color:#0E1A2B}header{min-height:66px;display:flex;align-items:center;background:linear-gradient(150deg,#1B3150,#0D1B2E 65%);border-radius:0 0 22px 22px;font:600 21px/1.2 Fraunces,Georgia,serif}
+.wrap{max-width:560px;padding:16px 14px}.card{border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(14,26,43,.06),0 6px 18px rgba(14,26,43,.07)}h1{color:#0E1A2B;font-weight:800}.sub{color:#566274;font-size:15px}
+button,.btn{border:0;border-radius:14px;min-height:54px;background:#E9EEF6;color:#0D1B2E;font-weight:700}a.btn{display:flex;align-items:center;justify-content:center}.go{background:#0B6B2E;color:#fff}.cam{border-radius:18px;background:#0D1B2E}.msg{border-radius:14px}.ok,.inc{background:#E3F4E8;color:#0B6B2E}.err{background:#FCE9E9;color:#A12424}.info{background:#FBF5E8;color:#6F5117}.paid{background:#E9EEF6;color:#0D1B2E}.tag{border-radius:12px}.ln{border-color:#DFE4EC}.code input{border:1.5px solid #DFE4EC;border-radius:12px;min-height:54px}:focus-visible{outline-color:#C8A15A}
+</style><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Plus+Jakarta+Sans:wght@500..800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><script>var CAM0=null;try{if(location.hash.length>1&&!document.hidden)CAM0=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1280},height:{ideal:1280}}}),CAM0.catch(function(){})}catch(e){}</script></head><body>
 <header id="top">Scan guest QR</header>
 <main class="wrap"><div id="msg" class="msg" role="status" hidden></div>
 <div id="jobs"></div>
@@ -41,6 +45,7 @@ const needTap=()=>!!navigator.vibrate&&!!navigator.userActivation&&!navigator.us
 /* ---- camera: looks again as soon as the last picture is read ---- */
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let BD=null,LK=0;
 if('BarcodeDetector'in window)BarcodeDetector.getSupportedFormats().then(f=>{if(f.includes('qr_code'))BD=new BarcodeDetector({formats:['qr_code']})}).catch(()=>{});
+function warm(){const C=$('#card');if(O||!C.hidden)return;C.style.cssText='position:absolute;left:0;right:0;opacity:.01;pointer-events:none';C.setAttribute('aria-hidden','true');O={code:'',place:'Table 1, room 101',name:'Guest',plan:'MAP',meal:'dinner',people:1,max:1,ate:0,ad:1,ch:0,fit:{1:{items:[{n:'Dish',q:1}],cut:[]}},ext:[{n:'Dish',q:1}],paid:1,shut:'',half:false,note:'x',voice:true};N=1;draw();O=null;setTimeout(()=>{C.style.cssText='';C.removeAttribute('aria-hidden');if(!O){C.hidden=true;C.innerHTML=''}},250)}
 async function look(){const v=$('#v');if(!stream||busy||O||v.readyState<2||document.hidden)return;
  const s=Math.min(v.videoWidth,v.videoHeight),d=Math.min(s,BD||++LK%2?640:420);cv.width=cv.height=d;cx.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,d,d);let t='';
  if(BD)try{const r=await BD.detect(cv);t=r[0]?r[0].rawValue:''}catch(e){BD=null}
@@ -48,15 +53,16 @@ async function look(){const v=$('#v');if(!stream||busy||O||v.readyState<2||docum
  if(!t||busy||O||(t===last&&Date.now()-lastAt<4000))return;last=t;lastAt=Date.now();
  const z=/^ZEN:([A-Z0-9]{8})(?:\|(.*))?$/.exec(t);if(!z){say('This is not a Zen Manali meal QR.','err');return}
  vib(200);open(z[1],peek(z[2]))}
-(function eye(){look().catch(()=>{}).then(()=>setTimeout(eye,60))})();
+(function eye(){look().catch(()=>{}).then(()=>{const v=$('#v');if(BD&&stream&&!O&&v.requestVideoFrameCallback&&!document.hidden){let on=0;const go=()=>{if(!on){on=1;eye()}};v.requestVideoFrameCallback(go);setTimeout(go,120)}else setTimeout(eye,O||!stream?60:20)})})();
 async function cam(){O=null;$('#card').hidden=true;$('#cam').hidden=false;$('#c').value='';if(stream)return;
- try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});$('#v').srcObject=stream;await $('#v').play()}
+ try{const c0=CAM0;CAM0=null;stream=c0?await c0:await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});$('#v').srcObject=stream;await $('#v').play()}
  catch(e){stream=null;say(/NotAllowed|Permission/.test(e.name+e.message)?'The camera is blocked. Allow the camera for this page in your browser, or type the 8 letters.':'The camera did not open. Please type the 8 letters.','info')}}
 const off=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}};
 /* ---- the order ---- */
 /* QRs that wait for a scan are kept ready, so a scan opens at once. "Send to kitchen" always checks the sheet again */
-let PRE={},SENT={};const pre=()=>{if(document.hidden||$('#cam').hidden)return;call('planScanPre').then(l=>{PRE=l||{}}).catch(()=>{})};setInterval(pre,5000);
-const show=o=>{O=o;N=o.people;say('');$('#cam').hidden=true;draw();scrollTo(0,0)};
+let PRE={},SENT={};const KEEP='zmPre'+PASS.split('.')[0].slice(0,24);try{const k=JSON.parse(sessionStorage.getItem(KEEP)||'null');if(k&&Date.now()-k.at<6e4)PRE=k.l}catch(e){}
+const pre=()=>{if(document.hidden||$('#cam').hidden)return;call('planScanPre').then(l=>{PRE=l||{};Object.keys(SENT).forEach(c=>delete PRE[c]);try{sessionStorage.setItem(KEEP,JSON.stringify({at:Date.now(),l:PRE}))}catch(e){}if(O&&!O.quick&&PRE[O.code]&&N===O.people&&JSON.stringify(PRE[O.code])!==JSON.stringify(O)){O=PRE[O.code];N=O.people;draw()}}).catch(()=>{})};setInterval(pre,5000);
+const show=o=>{$('#card').style.cssText='';$('#card').removeAttribute('aria-hidden');O=o;N=o.people;say('');$('#cam').hidden=true;draw();scrollTo(0,0)};
 const find=(code,n)=>call('planScan',code).catch(e=>{if(n&&NEW.test(e.message))return nap(1200).then(()=>find(code,n-1));throw e});
 function open(code,q){if(busy)return;if(SENT[code]){say('You already sent this order.','info');lastAt=Date.now();return}if(PRE[code]){show(PRE[code]);return}
  if(q){q.code=code;show(q);find(code,6).then(o=>{if(O===q){O=o;N=o.people;draw()}}).catch(e=>{if(O!==q||/^No internet/.test(e.message))return;lastAt=Date.now();cam();say(e.message,'err');vib([200,100,200])});return}
@@ -83,5 +89,5 @@ function board(){return call('planScanBoard').then(b=>{$('#top').textContent='ðŸ
 $('#f').onsubmit=e=>{e.preventDefault();const c=$('#c').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){say('Please type all 8 letters.','err');return}$('#c').blur();open(c)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)off();else if(!O&&!$('#cam').hidden)cam()});
 if(PASS&&needTap()){$('#tapv').hidden=false;addEventListener('pointerup',()=>{$('#tapv').hidden=true},{once:true})}
-if(!PASS)say('Please open the scanner from your waiter app.','err');else{cam();pre();board().catch(e=>{off();$('#cam').hidden=true;say(e.message,'err')})}
+if(!PASS)say('Please open the scanner from your waiter app.','err');else{cam();pre();warm();board().catch(e=>{off();$('#cam').hidden=true;say(e.message,'err')})}
 </script></body></html>
